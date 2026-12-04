@@ -52,7 +52,8 @@ test('new visitor loads analytics only after consent and advertising only after 
   page.window.FreoConsent.save(true, true);
   assert.equal(page.reloads, 1);
   const reloaded = start(JSON.parse(page.stored.get('ff_cookies')));
-  assert.equal(reloaded.scripts.length, 2);
+  assert.equal(reloaded.scripts.length, 3);
+  assert.ok(reloaded.scripts.some(script => /connect\.facebook\.net\/en_US\/fbevents\.js$/.test(script.src)));
   assert.ok(reloaded.scripts.some(script => /gtm\.js\?id=GTM-PSSBXMVL$/.test(script.src)));
   assert.equal(consentCommands(page.dataLayer).at(-1)[1].analytics_storage, 'granted');
   assert.equal(consentCommands(page.dataLayer).at(-1)[1].ad_storage, 'granted');
@@ -61,7 +62,7 @@ test('new visitor loads analytics only after consent and advertising only after 
 
 test('saved preferences reach the data layer before GTM loads', () => {
   const page = start({ essential: true, analytics: false, marketing: true, at: '2026-10-22' });
-  assert.equal(page.scripts.length, 1);
+  assert.equal(page.scripts.length, 2);
   assert.equal(consentCommands(page.dataLayer)[1][1].analytics_storage, 'denied');
   assert.equal(consentCommands(page.dataLayer)[1][1].ad_storage, 'granted');
   assert.equal(page.window.FreoConsent.allows('analytics'), false);
@@ -88,6 +89,42 @@ test('GA4 events require analytics consent and target only the GA4 property', ()
   page.window.FreoConsent.save(false, false);
   assert.equal(page.reloads, 1);
   assert.equal(page.window.FreoAnalytics.event('view_cart', {}), false);
+});
+
+function metaCalls(window) {
+  return window.fbq ? window.fbq.queue.map(args => Array.from(args)) : [];
+}
+
+test('Meta Pixel loads only with marketing consent and sends only to its own pixel', () => {
+  const page = start({ essential: true, analytics: true, marketing: false });
+  page.window.FreoAnalytics.event('add_to_cart', { currency: 'BRL', value: 50, items: [{ item_id: '7', price: 50, quantity: 1 }] });
+  assert.equal(page.window.fbq, undefined);
+  assert.ok(!page.scripts.some(script => /fbevents/.test(script.src)));
+
+  const ads = start({ essential: true, analytics: false, marketing: true });
+  const calls = metaCalls(ads.window);
+  assert.deepEqual(calls[0], ['init', '2239116657487471']);
+  assert.deepEqual(calls[1], ['trackSingle', '2239116657487471', 'PageView']);
+  ads.window.FreoAnalytics.event('select_item', { items: [] });
+  ads.window.FreoAnalytics.event('add_to_cart', { currency: 'BRL', value: 50, items: [{ item_id: '7', price: 50, quantity: 1 }] });
+  const cart = metaCalls(ads.window).at(-1);
+  assert.equal(cart[2], 'AddToCart');
+  assert.deepEqual(Array.from(cart[3].content_ids), ['7']);
+  assert.equal(cart[3].value, 50);
+  assert.equal(metaCalls(ads.window).length, 3);
+});
+
+test('Meta Purchase carries the order value, dedup id and fires once per page', () => {
+  const page = start({ essential: true, analytics: false, marketing: true });
+  const order = { transaction_id: '123', value: 89.9, currency: 'BRL', items: [{ item_id: '7', price: 44.95, quantity: 2 }] };
+  assert.equal(page.window.FreoAnalytics.event('purchase', order), false);
+  page.window.FreoAnalytics.event('purchase', order);
+  const purchases = metaCalls(page.window).filter(call => call[2] === 'Purchase');
+  assert.equal(purchases.length, 1);
+  assert.equal(purchases[0][3].value, 89.9);
+  assert.equal(purchases[0][3].currency, 'BRL');
+  assert.equal(purchases[0][3].num_items, 2);
+  assert.equal(purchases[0][4].eventID, 'order-123');
 });
 
 test('GA4 ecommerce items omit customer-written creation titles and identifiers', () => {
