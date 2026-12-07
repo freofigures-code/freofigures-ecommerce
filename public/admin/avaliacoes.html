@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Avaliações — Admin | FreoFigures</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const SUPABASE_URL = "https://rrmxqpvxrpcqqxsgccqw.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJybXhxcHZ4cnBjcXF4c2djY3F3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI1OTc5MjcsImV4cCI6MjA4ODE3MzkyN30.v4IoG2wln2-4T-DZ9CKdrftEu4oI6-bLfE8gRlWzDYM";
+    window.supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  </script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a0a0a;color:#f5f5f5;font:16px/1.5 system-ui,sans-serif}main,nav{max-width:1100px;margin:auto;padding:24px}nav{display:flex;justify-content:space-between;border-bottom:1px solid #ffffff18;gap:16px}a{color:#ddaf34}h1{font-size:clamp(30px,5vw,48px);margin:20px 0 8px;line-height:1.1}.muted{color:#aaa;font-size:13px}.badge{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:#ddaf34}
+#stats{display:flex;gap:12px;flex-wrap:wrap;margin:24px 0 8px}.stat{background:#111;border:1px solid #ffffff18;padding:14px 18px;min-width:150px}.stat strong{display:block;font-size:28px;color:#ddaf34;line-height:1.1}.stat span{font-size:12px;color:#aaa;text-transform:uppercase;letter-spacing:.06em}
+#controls{margin:20px 0}#controls:not([hidden]){display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}label{display:block;font-size:13px;color:#bbb}select,textarea{display:block;margin-top:6px;padding:10px 12px;background:#111;color:#fff;border:1px solid #ffffff30;font:inherit}textarea{width:100%;resize:vertical;min-height:84px}
+button{background:#ddaf34;border:1px solid #ddaf34;color:#080808;padding:10px 16px;font-weight:700;cursor:pointer;font:inherit;font-weight:700}button:disabled{opacity:.4;cursor:not-allowed}.secondary{color:#ddd;background:transparent;border-color:#ffffff40}
+#list{display:grid;gap:16px}.card{background:#111;border:1px solid #ffffff18;padding:20px}.card.is-new{border-color:#ddaf34;box-shadow:0 0 0 1px #ddaf3455}.head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}.product{font-weight:700;color:#f5f5f5;text-decoration:none}.product:hover{color:#ddaf34}
+.stars{color:#ddaf34;letter-spacing:2px}.tag{display:inline-block;font-size:10px;text-transform:uppercase;letter-spacing:.08em;border:1px solid #ffffff30;color:#bbb;padding:2px 6px;margin-left:6px}.tag.new{border-color:#ddaf34;color:#080808;background:#ddaf34}.tag.low{border-color:#ff8a65;color:#ff8a65}
+.comment{white-space:pre-line;margin:12px 0}.no-comment{color:#777;font-style:italic;margin:12px 0}.reply{border-left:2px solid #ddaf34;background:#ddaf340f;padding:10px 14px;margin:12px 0;white-space:pre-line}.reply small{display:block;color:#ddaf34;font-size:11px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;align-items:center}.error{color:#ffad91}.ok{color:#8bdc8b}#message{color:#ddaf34}#load-more{display:block;margin:24px auto}#load-more[hidden]{display:none}.empty{padding:48px 0;color:#aaa}
+#toast{position:fixed;right:20px;bottom:20px;max-width:360px;background:#ddaf34;color:#080808;padding:14px 18px;font-weight:600;box-shadow:0 10px 30px #0008;cursor:pointer;z-index:10}#toast[hidden]{display:none}
+</style></head><body><nav><a href="/dashboard.html">← Painel administrativo</a><a href="/admin/produtos.html">Produtos</a></nav>
+<main><p class="badge">Clientes FreoFigures</p><h1>Avaliações</h1><p class="muted">Responda às avaliações do site e da Shopee. A resposta aparece embaixo da avaliação, na página do produto. Avaliações novas acendem aqui e no painel em tempo real.</p>
+<p id="message" role="status" aria-live="polite"></p>
+<div id="stats" hidden>
+  <div class="stat"><strong id="stat-new">0</strong><span>Novas</span></div>
+  <div class="stat"><strong id="stat-pending">0</strong><span>Com texto sem resposta</span></div>
+  <div class="stat"><strong id="stat-total">0</strong><span>Total</span></div>
+</div>
+<div id="controls" hidden>
+  <label>Mostrar<select id="filter">
+    <option value="pending">Com texto e sem resposta</option>
+    <option value="new">Novas</option>
+    <option value="answered">Respondidas</option>
+    <option value="low">Notas 1 a 3</option>
+    <option value="all">Todas</option>
+  </select></label>
+  <label>Origem<select id="source"><option value="">Site e Shopee</option><option value="site">Site</option><option value="shopee">Shopee</option></select></label>
+  <button id="refresh" class="secondary" type="button">Atualizar</button>
+  <button id="mark-seen" class="secondary" type="button">Marcar todas como vistas</button>
+  <button id="notify" class="secondary" type="button" hidden>Ativar notificações</button>
+</div>
+<p id="loading" hidden role="status">Carregando avaliações...</p><div id="list"></div><button id="load-more" hidden type="button">Carregar mais</button>
+</main>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<script type="module" src="/admin/avaliacoes.js"></script></body></html>
