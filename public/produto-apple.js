@@ -910,9 +910,10 @@ async function loadReviews(productId) {
     }
     allReviews = (result.data || []).filter(function (review) { return review.is_artificial === false; });
     reviewPage = 1;
-    // Resumo
-    var total = allReviews.length;
-    var avg = total > 0 ? (allReviews.reduce(function (s, r) { return s + parseFloat(r.rating || 0); }, 0) / total) : 0;
+    // Resumo: a nota e as barras usam todas as avaliações; a lista mostra só as que têm texto.
+    var ratedReviews = allReviews;
+    var total = ratedReviews.length;
+    var avg = total > 0 ? (ratedReviews.reduce(function (s, r) { return s + parseFloat(r.rating || 0); }, 0) / total) : 0;
     var avgDisplay = total > 0 ? avg.toFixed(1) : '—';
     var avgNumEl = document.getElementById('rating-avg-num');
     if (avgNumEl)
@@ -933,7 +934,8 @@ async function loadReviews(productId) {
             ? 'Nota ' + avg.toFixed(1) + ' de 5, com ' + total + (total === 1 ? ' avaliação' : ' avaliações')
             : 'Ainda sem avaliações');
     }
-    renderRatingBars(allReviews);
+    renderRatingBars(ratedReviews);
+    allReviews = ratedReviews.filter(function (review) { return String(review.comment || '').trim().length > 0; });
     renderReviewsPage();
     // Verifica se o usuário pode avaliar (compra entregue)
     renderReviewFormArea(productId).catch(function () {
