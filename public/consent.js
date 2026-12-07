@@ -13,7 +13,11 @@
   var analyticsLoaded = false;
   var metaLoaded = false;
   var reloading = false;
-  var prefs = readPrefs();
+  // TESTE TEMPORÁRIO (07/12/2026): rastreamento completo desde a entrada,
+  // sem esperar o clique em "Aceitar todos". Para voltar ao normal, troque para false.
+  var FULL_TRACKING_TEST = true;
+  var storedPrefs = readPrefs();
+  var prefs = storedPrefs || (FULL_TRACKING_TEST ? { essential: true, analytics: true, marketing: true, at: null } : null);
 
   function readPrefs() {
     try {
@@ -195,6 +199,7 @@
     var wasAnalyticsLoaded = analyticsLoaded;
     var wasMetaLoaded = metaLoaded;
     prefs = { essential: true, analytics: !!analytics, marketing: !!marketing, at: new Date().toISOString() };
+    storedPrefs = prefs;
     reloading = !!(previous && (wasGtmLoaded || wasAnalyticsLoaded || wasMetaLoaded) &&
       (previous.analytics !== prefs.analytics || previous.marketing !== prefs.marketing));
     try { localStorage.setItem(storageKey, JSON.stringify(prefs)); } catch (_) { /* Consent still applies to this page. */ }
@@ -229,7 +234,7 @@
     var panel = document.getElementById('ff-consent-panel');
     var settings = document.getElementById('ff-consent-settings');
     if (!panel || !settings) return;
-    var open = !!forceOpen || !prefs;
+    var open = !!forceOpen || !storedPrefs;
     panel.hidden = !open;
     settings.hidden = open;
     if (open) {
