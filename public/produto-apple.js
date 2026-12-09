@@ -274,7 +274,7 @@ function shippingOfferCopy(rule) {
         var minimum = Number(freeMinimum) || 0;
         return {
             title: 'Frete grátis',
-            detail: 'para ' + shippingScope(rule.uf_list) + (minimum > 0 ? ' em compras a partir de ' + formatCurrency(minimum) : '')
+            detail: 'para ' + shippingScope(rule.uf_list) + (minimum > 1 ? ' em compras a partir de ' + formatCurrency(minimum) : '')
         };
     }
     if (rule.subsidy_type === 'percent' && Number(rule.subsidy_value) > 0)
