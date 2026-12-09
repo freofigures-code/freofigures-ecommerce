@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
-import { createCatalogLoader, createSeoMiddleware, renderHome, renderProduct, sitemap } from './server.mjs';
+import { createCatalogLoader, createReviewsLoader, createSeoMiddleware, renderHome, renderProduct, reviewsFeed, sitemap } from './server.mjs';
 import { productSchema, productUrl, SITE } from './shared.mjs';
 
 const product = { id: 8, title: 'Peça & decoração', description: 'Peça de teste.', category: 'religioso', images: ['https://example.com/image.png'], price: 42.49, promotional_price: 30, stock: 2, variants: [] };
@@ -123,3 +123,39 @@ test('catalog outage preserves client storefront and emits a retryable sitemap f
   const response=await fetch(base+'/produto?id=8');assert.equal(response.status,200);assert.equal(await response.text(),detail);
   const map=await fetch(base+'/sitemap.xml');assert.equal(map.status,503);assert.equal(map.headers.get('retry-after'),'60');
 },async()=>{throw new Error('Simulated outage');}));
+test('Google reviews feed lists only text reviews of active products, escaped, without personal data', () => {
+  const reviews = [
+    { id: 'r1', product_id: '8', reviewer_name: 'a***a', rating: 5, comment: 'Linda & perfeita <3', created_at: '2026-12-07T11:59:25+00:00', user_id: 'secret-user' },
+    { id: 'r2', product_id: '8', reviewer_name: 'b***b', rating: 4, comment: '   ', created_at: '2026-12-07T11:59:25+00:00' },
+    { id: 'r3', product_id: '999', reviewer_name: 'c***c', rating: 5, comment: 'Produto fora do catálogo', created_at: '2026-12-07T11:59:25+00:00' },
+    { id: 'r4', product_id: '8', reviewer_name: '', rating: 7, comment: 'Nota inválida', created_at: '2026-12-07T11:59:25+00:00' },
+  ];
+  const xml = reviewsFeed([product], reviews);
+  assert.equal((xml.match(/<review>/g) || []).length, 1);
+  assert.ok(xml.includes('<content>Linda &amp; perfeita &lt;3</content>'));
+  assert.ok(xml.includes('<review_timestamp>2026-12-07T11:59:25.000Z</review_timestamp>'));
+  assert.ok(xml.includes(`<product_url>${productUrl(8)}</product_url>`));
+  assert.ok(xml.includes('<overall min="1" max="5">5</overall>'));
+  assert.ok(!xml.includes('secret-user'));
+  assert.match(xml, /^<\?xml version="1.0" encoding="UTF-8"\?>\n<feed [^>]*product_reviews\.xsd"><version>2\.3<\/version>/);
+});
+test('reviews loader requests only published reviews and public columns', async () => {
+  const loader = createReviewsLoader({ sourceHtml: home, fetchImpl: async url => {
+    assert.equal(url.searchParams.get('is_artificial'), 'eq.false');
+    assert.ok(!url.searchParams.get('select').includes('user_id'));
+    return { ok: true, json: async () => [] };
+  } });
+  assert.deepEqual(await loader(), []);
+});
+test('reviews feed route serves XML and is not indexed', async () => {
+  const middleware = createSeoMiddleware({ root: '.', outputDir: '.', loadCatalog: async () => [product], loadReviews: async () => [{ id: 'r1', product_id: 8, reviewer_name: 'a***a', rating: 5, comment: 'Ótima', created_at: '2026-12-07T11:59:25Z' }], read: async () => home });
+  const server = createServer((req, res) => { middleware(req, res, () => { res.end('downstream'); }); });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const response = await fetch(`http://127.0.0.1:${server.address().port}/avaliacoes-google.xml`);
+    assert.equal(response.status, 200);
+    assert.ok(response.headers.get('content-type').includes('application/xml'));
+    assert.equal(response.headers.get('x-robots-tag'), 'noindex');
+    assert.match(await response.text(), /<content>Ótima<\/content>/);
+  } finally { await new Promise(resolve => server.close(resolve)); }
+});

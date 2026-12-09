@@ -44,6 +44,50 @@ export function createCatalogLoader({ sourceHtml, fetchImpl = fetch, ttl = 30000
   };
 }
 
+// Published reviews only (the same rows the product page shows). No user id or e-mail is read.
+const REVIEW_FIELDS = 'id,product_id,reviewer_name,rating,comment,created_at';
+export function createReviewsLoader({ sourceHtml, fetchImpl = fetch, ttl = 300000, now = Date.now }) {
+  const url = sourceHtml.match(/const SUPABASE_URL\s*=\s*"([^"]+)"/)?.[1];
+  const key = sourceHtml.match(/const SUPABASE_ANON_KEY\s*=\s*"([^"]+)"/)?.[1];
+  let cached, expires = 0;
+  return async function loadReviews() {
+    if (cached && now() < expires) return cached;
+    if (!url || !key) throw new Error('Public reviews configuration unavailable');
+    const reviews = [];
+    for (let offset = 0; ; offset += 1000) {
+      const endpoint = new URL('/rest/v1/product_reviews', url);
+      endpoint.search = new URLSearchParams({ select: REVIEW_FIELDS, is_artificial: 'eq.false', order: 'created_at.desc,id.desc', offset: String(offset), limit: '1000' }).toString();
+      const response = await fetchImpl(endpoint, { headers: { apikey: key }, signal: AbortSignal.timeout(6000) });
+      if (!response.ok) throw new Error(`Public reviews unavailable (${response.status})`);
+      const batch = await response.json();
+      if (!Array.isArray(batch)) throw new Error('Invalid public reviews response');
+      reviews.push(...batch);
+      if (batch.length < 1000) break;
+      if (offset >= 99000) throw new Error('Too many reviews for one feed');
+    }
+    cached = reviews;
+    expires = now() + ttl;
+    return reviews;
+  };
+}
+
+const xmlText = value => esc(String(value ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, ''));
+// Google Merchant Center product reviews feed (schema 2.3). Google requires review text,
+// so rating-only reviews stay on the site but are left out of the feed.
+export function reviewsFeed(products, reviews) {
+  const byId = new Map(products.map(p => [String(p.id), p]));
+  const items = reviews.flatMap(r => {
+    const p = byId.get(String(r.product_id));
+    const rating = Number(r.rating);
+    const content = String(r.comment ?? '').trim();
+    const time = new Date(r.created_at);
+    if (!p || !content || !Number.isInteger(rating) || rating < 1 || rating > 5 || Number.isNaN(time.getTime())) return [];
+    const name = plainText(r.reviewer_name) || 'Cliente';
+    return [`<review><review_id>${xmlText(r.id)}</review_id><reviewer><name is_anonymous="true">${xmlText(name)}</name></reviewer><review_timestamp>${time.toISOString()}</review_timestamp><content>${xmlText(content)}</content><review_url type="group">${xmlText(productUrl(p.id))}</review_url><ratings><overall min="1" max="5">${rating}</overall></ratings><products><product><product_ids><skus><sku>${xmlText(p.id)}</sku></skus><brands><brand>FreoFigures</brand></brands></product_ids><product_name>${xmlText(plainText(p.title))}</product_name><product_url>${xmlText(productUrl(p.id))}</product_url></product></products><is_spam>false</is_spam><collection_method>post_fulfillment</collection_method></review>`];
+  });
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<feed xmlns:vc="http://www.w3.org/2007/XMLSchema-versioning" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.google.com/shopping/reviews/schema/product/2.3/product_reviews.xsd"><version>2.3</version><publisher><name>FreoFigures</name></publisher><reviews>${items.join('')}</reviews></feed>`;
+}
+
 function jsonLd(id, data) { return `<script id="${id}" type="application/ld+json">${safeJson(data)}</script>`; }
 export function addHead(html, { title, description, url, image }, schemas = []) {
   const head = `<title>${esc(title)}</title>
@@ -91,7 +135,7 @@ export function sitemap(products) {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${[...new Set(urls)].map(url => `<url><loc>${esc(url)}</loc></url>`).join('')}</urlset>`;
 }
 
-export function createSeoMiddleware({ root, outputDir, loadCatalog, read = readFile, development = false }) {
+export function createSeoMiddleware({ root, outputDir, loadCatalog, loadReviews = async () => [], read = readFile, development = false }) {
   const templates = new Map();
   async function template(file) {
     const location = development ? path.join(root, file === 'index.html' ? file : `public/${file}`) : path.join(outputDir, file);
@@ -128,6 +172,11 @@ export function createSeoMiddleware({ root, outputDir, loadCatalog, read = readF
       try { return send(200, 'application/xml', sitemap(await loadCatalog())); }
       catch { res.setHeader('Retry-After', '60'); return send(503, 'text/plain', 'Sitemap temporariamente indisponível.'); }
     }
+    if (pathname === '/avaliacoes-google.xml') {
+      res.setHeader('X-Robots-Tag', 'noindex');
+      try { const [products, reviews] = await Promise.all([loadCatalog(), loadReviews()]); return send(200, 'application/xml', reviewsFeed(products, reviews)); }
+      catch { res.setHeader('Retry-After', '300'); return send(503, 'text/plain', 'Feed de avaliações temporariamente indisponível.'); }
+    }
     const isHome = pathname === '/' || pathname === '/index.html';
     const isProduct = pathname === '/produto';
     if (!isHome && !isProduct) return next();
@@ -160,7 +209,7 @@ export function seoPlugin() {
   let config;
   async function setup(server, development) {
     const sourceHtml = await readFile(path.join(config.root, 'index.html'), 'utf8');
-    server.middlewares.use(createSeoMiddleware({ root: config.root, outputDir: path.resolve(config.root, config.build.outDir), development, loadCatalog: createCatalogLoader({ sourceHtml }) }));
+    server.middlewares.use(createSeoMiddleware({ root: config.root, outputDir: path.resolve(config.root, config.build.outDir), development, loadCatalog: createCatalogLoader({ sourceHtml }), loadReviews: createReviewsLoader({ sourceHtml }) }));
   }
   return { name: 'freo-seo', configResolved(value) { config = value; },
     // Vite handles transformations/HMR in development. Production HTML is served by preview.
