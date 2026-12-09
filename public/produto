@@ -72,7 +72,7 @@
           <div class="stage-bottomline"><span id="media-caption">Explore cada ângulo</span><button class="zoom-launch" id="open-gallery" type="button" aria-label="Abrir galeria ampliada">Ver de perto <span aria-hidden="true">↗</span></button></div>
           <div class="gallery-progress"><span id="gallery-progress-fill"></span></div>
         </div>
-        <div class="gallery-toolbar"><div class="tone-switch" role="group" aria-label="Fundo da galeria"><button data-tone="light" type="button" aria-pressed="false"><i class="tone-light"></i>Claro</button><button data-tone="dark" type="button" aria-pressed="true"><i class="tone-dark"></i>Grafite</button></div><span class="gallery-instruction">Deslize. Descubra. Aproxime.</span></div>
+        <div class="gallery-toolbar"><span class="gallery-instruction">Deslize. Descubra. Aproxime.</span></div>
         <div id="thumbs-grid" class="thumbs-grid" aria-label="Escolha uma foto ou vídeo"></div>
       </section>
 

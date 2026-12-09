@@ -762,7 +762,6 @@ function setupInteractions() {
     el('thumbs-grid').addEventListener('click', function (event) { var button = event.target.closest('[data-gallery-index]'); if (button)
         selectGalleryItem(Number(button.dataset.galleryIndex)); });
     document.querySelectorAll('[data-gallery-step]').forEach(function (button) { button.addEventListener('click', function () { navigateGallery(Number(button.dataset.galleryStep)); }); });
-    document.querySelectorAll('.tone-switch button').forEach(function (button) { button.addEventListener('click', function () { document.querySelector('.media-stage').dataset.tone = button.dataset.tone; document.querySelectorAll('.tone-switch button').forEach(function (b) { b.setAttribute('aria-pressed', String(b === button)); }); }); });
     el('open-gallery').addEventListener('click', function () { openProductZoom(); });
     el('lightbox-close').addEventListener('click', closeLightbox);
     el('lightbox-prev').addEventListener('click', function () { viewerStep(-1); });

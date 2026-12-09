@@ -495,47 +495,6 @@ section {
   padding: 18px 0 12px;
 }
 
-.tone-switch {
-  display: inline-flex;
-  padding: 4px;
-  border: 1px solid var(--line);
-  border-radius: 99px;
-  gap: 2px;
-}
-
-.tone-switch button {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 7px 11px;
-  border: 0;
-  border-radius: 99px;
-  background: transparent;
-  color: var(--muted);
-  font-size: 12px;
-  min-height: 34px;
-}
-
-.tone-switch button[aria-pressed=true] {
-  background: var(--ink);
-  color: var(--bg);
-}
-
-.tone-switch i {
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  border: 1px solid #8f9286;
-}
-
-.tone-light {
-  background: #dedfd7;
-}
-
-.tone-dark {
-  background: #252b28;
-}
-
 .gallery-instruction {
   font-size: 12px;
   color: var(--muted);
