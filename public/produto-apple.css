@@ -1156,12 +1156,49 @@ section {
 .shipping-promo {
   position: relative;
   overflow: hidden;
+  display: block;
+  width: 100%;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform .25s var(--ease),border-color .2s,box-shadow .3s;
   margin-bottom: 14px;
   padding: 13px 15px 11px;
   border: 1px solid #dcbf5a66;
   border-radius: 10px;
   background: linear-gradient(110deg,#d9af351c,#a8c99010);
   box-shadow: inset 3px 0 0 var(--gold);
+}
+
+.shipping-promo[hidden] {
+  display: none;
+}
+
+.shipping-promo:hover {
+  border-color: #dcbf5aaa;
+  box-shadow: inset 3px 0 0 var(--gold),0 5px 25px #e9c97218;
+  transform: translateY(-2px);
+}
+
+.shipping-promo:active {
+  transform: scale(.985);
+}
+
+.shipping-promo:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.shipping-promo-arrow {
+  margin-left: auto;
+  color: var(--gold);
+  font-size: 21px;
+  transition: transform .25s;
+}
+
+.shipping-promo:hover .shipping-promo-arrow {
+  transform: translate(2px,-2px);
 }
 
 .shipping-promo:before {
@@ -1201,7 +1238,7 @@ section {
   font-size: 14px;
 }
 
-.shipping-promo p {
+.shipping-promo-copy {
   display: flex;
   flex-wrap: wrap;
   gap: 0 5px;
@@ -1214,7 +1251,7 @@ section {
   font-weight: 600;
 }
 
-.shipping-promo p span,
+.shipping-promo-copy span,
 .shipping-promo small {
   color: var(--muted);
 }

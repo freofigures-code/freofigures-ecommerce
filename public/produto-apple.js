@@ -294,19 +294,27 @@ function renderShippingPromotion(rules) {
         return;
     }
     offers.forEach(function (offer) {
-        var item = document.createElement('div');
+        var item = document.createElement('span');
         item.className = 'shipping-promo-item';
         var icon = document.createElement('span');
         icon.className = 'shipping-promo-icon';
         icon.setAttribute('aria-hidden', 'true');
         icon.textContent = '✦';
-        var copy = document.createElement('p');
+        var copy = document.createElement('span');
+        copy.className = 'shipping-promo-copy';
         var title = document.createElement('strong');
         title.textContent = offer.title;
         var detail = document.createElement('span');
         detail.textContent = offer.detail;
         copy.append(title, detail);
         item.append(icon, copy);
+        if (!container.childElementCount) {
+            var arrow = document.createElement('span');
+            arrow.className = 'shipping-promo-arrow';
+            arrow.setAttribute('aria-hidden', 'true');
+            arrow.textContent = '↗';
+            item.append(arrow);
+        }
         container.append(item);
     });
     var note = document.createElement('small');
@@ -751,6 +759,7 @@ function setupInteractions() {
     el('qty-plus').addEventListener('click', function () { changeQty(1); });
     el('btn-cart').addEventListener('click', addToCart);
     el('btn-buynow').addEventListener('click', buyNow);
+    el('shipping-promo').addEventListener('click', function () { el('btn-buynow').click(); });
     el('sticky-buy-button').addEventListener('click', function () { if (allSelected())
         buyNow();
     else
