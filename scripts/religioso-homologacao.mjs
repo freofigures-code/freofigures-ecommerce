@@ -27,10 +27,19 @@ const TROCAS = [
   ['https://freofigures.com.br/auth/callback.html', `${origem}/auth/callback.html`],
 ];
 const trocar = texto => TROCAS.reduce((t, [de, para]) => t.replaceAll(de, para), texto);
-const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdn.tailwindcss.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' ws://localhost:*; frame-src 'self'";
+const CSP = `default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdn.tailwindcss.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:${process.env.CATALOGO ? ' https:' : ''}; connect-src 'self' ws://localhost:*; frame-src 'self'`;
 
 const b = await criarBackend();
 await popularCatalogo(b);
+// CATALOGO=arquivo.json acrescenta peças reais (dados públicos) e o frete grátis nacional, só para avaliar o visual.
+if (process.env.CATALOGO) {
+  for (const { id, title, description, price, promotional_price, stock, images, variants, category, preparation_days } of JSON.parse(await readFile(process.env.CATALOGO, 'utf8'))) {
+    const { error } = await b.consultar(b.servico, { table: 'products', method: 'insert', body: { id: 1000 + Number(id), title, description, price, promotional_price, stock, images, variants, category, preparation_days: preparation_days || 1 } });
+    if (error) throw error;
+  }
+  await b.sql("delete from public.products where id < 1000");
+  await b.sql("insert into public.shipping_promotions(min_order_value_free) values (1)");
+}
 for (const c of CONTAS) await b.criarUsuario(c);
 const qr = (await readFile(path.join(raiz, 'tests/support/pix-de-teste.png'))).toString('base64');
 

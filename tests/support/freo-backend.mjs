@@ -272,7 +272,7 @@ export const PRODUTOS_DEMO = [
   { id: 1, title: 'Nossa Senhora Aparecida', price: 149.90, stock: 12, preparation_days: 2, category: 'religioso', images: ['/religioso/aparecida-conceito.webp', '/religioso/capa-aparecida.webp'],
     description: 'Uma imagem para o altar de casa, com estrelas douradas no manto e espaço para uma dedicatória no cartão.\nPeça de demonstração, usada apenas na homologação.',
     variants: [{ name: 'Altura da imagem', per_option_price: true, options: [{ name: '15 cm', price: 119.90 }, { name: '20 cm', price: 149.90 }, { name: '25 cm', price: 189.90 }] }] },
-  { id: 2, title: 'São Miguel Arcanjo', price: 91.49, stock: 6, preparation_days: 2, category: 'religioso', images: ['/religioso/sao-miguel.webp'], description: 'Demonstração.' },
+  { id: 2, title: 'São Miguel Arcanjo', price: 120, promotional_price: 91.49, stock: 6, preparation_days: 2, category: 'religioso', images: ['/religioso/sao-miguel.webp'], description: 'Demonstração.' },
   { id: 3, title: 'Presépio de Belém', price: 38, stock: 9, preparation_days: 1, category: 'religioso', images: ['/religioso/presepio.webp'], description: 'Demonstração.' },
   { id: 4, title: 'Divino Espírito Santo', price: 49.90, stock: 5, preparation_days: 1, category: 'religioso', images: ['/religioso/divino.webp'], description: 'Demonstração.' },
   { id: 5, title: 'Porta-Terço São José', price: 25, stock: 0, preparation_days: 1, category: 'religioso', images: [], description: 'Demonstração sem estoque.' },

@@ -123,6 +123,15 @@ export function aplicarPromocaoFrete(opcoes, subtotalCentavos, uf, regras) {
   });
 }
 
+const ESTADOS = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'];
+/** A frase só aparece quando as regras ativas dão frete grátis em todos os estados. */
+export function fraseFreteGratis(regras) {
+  const minimos = ESTADOS.map(uf => ((regras || []).find(r => r.uf_list?.length && r.uf_list.includes(uf)) || (regras || []).find(r => !r.uf_list?.length))?.min_order_value_free);
+  if (minimos.some(m => m === null || m === undefined || m === '')) return '';
+  const minimo = Math.max(...minimos.map(centavos));
+  return `Frete grátis para todo o Brasil${minimo > 100 ? ` acima de ${reais(minimo)}` : ''}`;
+}
+
 // ── Peças ─────────────────────────────────────────────────────────────────
 
 export const gruposDeVariacao = produto => (Array.isArray(produto?.variants) ? produto.variants : [])
@@ -148,6 +157,17 @@ export function menorPreco(produto) {
   const precos = grupo.options.map(o => o.price ?? precoBase(produto));
   return { valor: Math.min(...precos), varia: new Set(precos).size > 1 };
 }
+/**
+ * Desconto, em %, que vale para todos os tamanhos. O preço cheio do catálogo é um
+ * só: compará-lo com o menor tamanho anunciaria um desconto que não existe.
+ */
+export function descontoReal(produto) {
+  const cheio = Number(produto.price), grupo = gruposDeVariacao(produto).find(g => g.porOpcao && g.options.some(o => o.price !== null));
+  const maior = grupo ? Math.max(...grupo.options.map(o => o.price ?? precoBase(produto))) : precoBase(produto);
+  const pct = cheio > 0 ? Math.floor((1 - maior / cheio) * 100 + 1e-9) : 0;
+  return pct >= 5 ? pct : 0;
+}
+export const ofertas = produtos => produtos.filter(p => descontoReal(p)).sort((a, b) => descontoReal(b) - descontoReal(a));
 export const textoVariacao = (produto, escolhas) => gruposDeVariacao(produto).map((g, i) => `${g.name}: ${escolhas[i]}`).join(' | ') || null;
 /** "Tamanho: 20 cm | Cor: Azul" → "20 cm · Azul" */
 export const variacaoCurta = variante => String(variante || '').split(' | ').filter(Boolean).map(v => v.includes(': ') && !v.startsWith('Kit: ') ? v.slice(v.indexOf(': ') + 2) : v).join(' · ');

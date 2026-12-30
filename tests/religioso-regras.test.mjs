@@ -41,3 +41,20 @@ test('CPF e retorno após o login', () => {
   assert.equal(r.retornoSeguro('/religioso/pagamento', 'https://x.test'), '/religioso/pagamento');
   for (const v of ['https://mau.test/', '//mau.test', 'javascript:alert(1)', '/\\mau.test']) assert.ok(!r.retornoSeguro(v, 'https://x.test'), v);
 });
+
+test('o desconto anunciado vale para todos os tamanhos', () => {
+  const tamanhos = (...precos) => [{ name: 'Tamanho', per_option_price: true, options: precos.map((price, i) => ({ name: `${i}`, price })) }];
+  assert.equal(r.descontoReal({ price: 89, promotional_price: 64.3, variants: [] }), 27);
+  assert.equal(r.descontoReal({ price: 170, promotional_price: 29.9, variants: tamanhos(29.9, 107.79) }), 36);
+  assert.equal(r.descontoReal({ price: 99, promotional_price: 49.79, variants: tamanhos(49.79, 147.89) }), 0);
+  assert.equal(r.descontoReal({ price: 29, promotional_price: null, variants: [] }), 0);
+  assert.equal(r.descontoReal({ price: 100, promotional_price: 80, variants: [] }), 20);
+});
+test('frete grátis nacional só é anunciado quando a regra cobre todos os estados', () => {
+  const todos = 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
+  assert.equal(r.fraseFreteGratis([{ uf_list: todos, min_order_value_free: 1 }]), 'Frete grátis para todo o Brasil');
+  assert.equal(r.fraseFreteGratis([{ uf_list: [], min_order_value_free: 100 }]), 'Frete grátis para todo o Brasil acima de R$ 100,00');
+  assert.equal(r.fraseFreteGratis([{ uf_list: todos.slice(1), min_order_value_free: 1 }]), '');
+  assert.equal(r.fraseFreteGratis([{ uf_list: todos, min_order_value_free: null }]), '');
+  assert.equal(r.fraseFreteGratis([]), '');
+});

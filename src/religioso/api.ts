@@ -1,6 +1,6 @@
 // Ligação da linha religiosa com os serviços que a loja já usa. As regras de sacola,
 // frete, cupom e pagamento seguem public/checkout.html e public/produto-apple.js.
-import { aplicarPromocaoFrete, digitos, normalizarFretes, precoUnitario, textoVariacao } from './logic.mjs';
+import { aplicarPromocaoFrete, digitos, fraseFreteGratis, normalizarFretes, precoUnitario, textoVariacao } from './logic.mjs';
 
 const janela = window as any;
 export const db = janela.supabaseClient;
@@ -150,6 +150,11 @@ export async function buscarCep(cep: string): Promise<Partial<Endereco> | null> 
   return null;
 }
 let regrasFrete: any[] | null = null;
+async function lerRegrasFrete(): Promise<any[]> {
+  if (!regrasFrete) regrasFrete = (await db.from('shipping_promotions').select('*').eq('is_active', true)).data;
+  return regrasFrete || [];
+}
+export const carregarFreteGratis = async (): Promise<string> => fraseFreteGratis(await lerRegrasFrete());
 export async function calcularFretes(cep: string, uf: string, itens: ItemSacola[]): Promise<Frete[]> {
   const qtd = itens.reduce((s, i) => s + i.quantity, 0);
   const subtotal = Math.round(itens.reduce((s, i) => s + i.price * i.quantity, 0) * 100);
@@ -160,8 +165,7 @@ export async function calcularFretes(cep: string, uf: string, itens: ItemSacola[
   if (!r.ok) throw new Error('Não foi possível calcular a entrega agora.');
   const opcoes = normalizarFretes(await r.json());
   if (!opcoes.length) throw new Error('Não encontramos entrega para este CEP.');
-  if (!regrasFrete) regrasFrete = (await db.from('shipping_promotions').select('*').eq('is_active', true)).data || [];
-  return aplicarPromocaoFrete(opcoes, subtotal, uf, regrasFrete).sort((a: Frete, b: Frete) => a.price - b.price);
+  return aplicarPromocaoFrete(opcoes, subtotal, uf, await lerRegrasFrete()).sort((a: Frete, b: Frete) => a.price - b.price);
 }
 
 // ── Conta ─────────────────────────────────────────────────────────────────

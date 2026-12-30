@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, Check, CircleAlert, CircleCheck, Clock3, Copy, CreditCard, Gift, MapPin, Minus, Pencil, Plus, QrCode, Trash2, Truck } from 'lucide-react';
-import { CARTAO_CENTAVOS, calcularTotais, celebracaoDaPeca, centavos, contar, cpfValido, dataPorExtenso, digitos, elegivel, previsaoEntrega, proximaData, reais, situacaoPedido, tituloCurto, variacaoCurta } from './logic.mjs';
-import { ErroDepoisDoEnvio, buscarCep, calcularFretes, carregarEnderecos, carregarPedido, carregarPerfil, cartoesSalvos, evento, guardar, itensMedicao, mercadoPago, mudarQuantidade, pagar, recuperar, saldoCreditos, salvarCartaoCredito, salvarEndereco, salvarPerfil, validarCupom, type Endereco, type Frete, type ItemSacola, type Perfil } from './api';
-import { Botao, Carregando, Elo, Etiqueta, Foto, INICIO, Lembrete, Topo, Vazio, navegar, useLoja, useTitulo } from './base';
+import { ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, Check, CircleAlert, CircleCheck, Clock3, Copy, CreditCard, Gift, MailOpen, MapPin, Minus, Pencil, Plus, QrCode, Trash2, Truck } from 'lucide-react';
+import { CARTAO_CENTAVOS, LIMITES, calcularTotais, celebracaoDaPeca, centavos, contar, cpfValido, dataPorExtenso, digitos, elegivel, errosDoCartao, normalizarCartao, previsaoEntrega, proximaData, reais, situacaoPedido, tituloCurto, variacaoCurta } from './logic.mjs';
+import { ErroDepoisDoEnvio, buscarCep, calcularFretes, carregarEnderecos, carregarPedido, carregarPerfil, cartoesSalvos, evento, guardar, itensMedicao, mercadoPago, mudarQuantidade, pagar, recuperar, saldoCreditos, salvarCartaoCredito, salvarEndereco, salvarPerfil, validarCupom, type Cartao, type Endereco, type Frete, type ItemSacola, type Perfil } from './api';
+import { Botao, Carregando, Carta, Elo, Etiqueta, Foto, INICIO, Lembrete, Topo, Vazio, navegar, useLoja, useTitulo } from './base';
 
 type Destino = { cep: string; city: string; state: string; servico?: string };
 const DESTINO = 'freo_religioso_entrega';
@@ -61,7 +61,7 @@ const nomeItem = (i: ItemSacola) => i.category === 'religioso' ? tituloCurto(i.p
 // ── 06 Sacola ─────────────────────────────────────────────────────────────
 
 export function Sacola() {
-  const { itens, erroSacola, abrirSacola, usuario, cartao, removerCartao, temElegivel, registrado, setAviso } = useLoja();
+  const { itens, erroSacola, abrirSacola, usuario, cartao, registrado, setAviso } = useLoja();
   useTitulo('Minha sacola');
   const entrega = useEntrega(itens);
   const [editando, setEditando] = useState(false);
@@ -72,7 +72,7 @@ export function Sacola() {
   const topo = <Topo seguro />;
   if (erroSacola) return <>{topo}<main id="conteudo"><Vazio titulo="Não conseguimos abrir sua sacola." texto={erroSacola}><Botao onClick={abrirSacola}>Tentar novamente</Botao></Vazio></main></>;
   if (!itens || usuario === undefined) return <>{topo}<main id="conteudo"><Carregando texto="Abrindo sua sacola…" /></main></>;
-  if (!itens.length) return <>{topo}<main id="conteudo"><Vazio titulo="Sua sacola está vazia." texto="Escolha uma imagem para a próxima celebração. Sua dedicatória pode ser escrita antes ou depois."><Botao para="/religioso/pecas">Ver as peças</Botao></Vazio></main></>;
+  if (!itens.length) return <>{topo}<main id="conteudo"><Vazio titulo="Sua sacola está vazia." texto="Escolha uma imagem para a próxima celebração."><Botao para="/religioso/pecas">Ver as peças</Botao></Vazio></main></>;
   const t = calcularTotais({ itens, frete: entrega.escolhido ? centavos(entrega.escolhido.price) : null, cartao, cupom });
   const indisponivel = itens.some(i => !i.disponivel);
   const previsao = entrega.escolhido && previsaoEntrega(maiorPreparo(itens), entrega.escolhido.days);
@@ -93,7 +93,7 @@ export function Sacola() {
     <div className="fr-linha"><h1 className="fr-titulo">Minha <em>sacola</em></h1><Passos n={0} /></div>
     <div className="fr-compra-grade"><div>
       <section className="fr-painel">
-        <div className="fr-linha"><h2 className="fr-titulo">Para a festa</h2><button type="button" className="fr-link" aria-expanded={editando} onClick={() => setEditando(!editando)}>{editando ? 'Concluir' : 'Editar'} <Pencil size={18} aria-hidden="true" /></button></div>
+        <div className="fr-linha"><h2 className="fr-titulo">Suas peças</h2><button type="button" className="fr-link" aria-expanded={editando} onClick={() => setEditando(!editando)}>{editando ? 'Concluir' : 'Editar'} <Pencil size={18} aria-hidden="true" /></button></div>
         {itens.map(i => <div className="fr-item" key={i.id}><Miniatura item={i} /><div><b><a href={`/produto?id=${i.product_id}`}>{nomeItem(i)}</a></b><span>{[variacaoCurta(i.variant), i.quantity > 1 && `${i.quantity} peças`].filter(Boolean).join(' · ')}</span>{!i.disponivel && <span className="fr-erro">{i.stock ? `Só ${i.stock} em estoque` : 'Indisponível no momento'}</span>}
           {(editando || !i.disponivel) && <span className="fr-editar"><button type="button" aria-label={`Diminuir ${nomeItem(i)}`} disabled={ocupado || i.quantity <= 1} onClick={() => quantidade(i, i.quantity - 1)}><Minus size={16} /></button><output>{i.quantity}</output><button type="button" aria-label={`Aumentar ${nomeItem(i)}`} disabled={ocupado || i.quantity >= i.stock} onClick={() => quantidade(i, i.quantity + 1)}><Plus size={16} /></button><button type="button" className="fr-link" disabled={ocupado} onClick={() => quantidade(i, 0)}><Trash2 size={16} aria-hidden="true" /> Remover</button></span>}</div><strong>{reais(centavos(i.price) * i.quantity)}</strong></div>)}
         <div className="fr-linha fr-destino"><b><Truck size={21} aria-hidden="true" /> {entrega.destino ? `Entrega em ${entrega.destino.city}, ${entrega.destino.state}` : 'Informe o CEP para ver a entrega'}</b>{entrega.destino && !trocarCep && <button type="button" className="fr-link" onClick={() => setTrocarCep(true)}>Alterar CEP <MapPin size={18} aria-hidden="true" /></button>}</div>
@@ -101,13 +101,8 @@ export function Sacola() {
         {erroCep && <p className="fr-erro" role="alert">{erroCep}</p>}
         {entrega.destino && <OpcoesEntrega entrega={entrega} itens={itens} />}
       </section>
-      {temElegivel && <section className="fr-painel">
-        <div className="fr-linha"><h2 className="fr-titulo">Seu cartão</h2>{cartao && <Elo className="fr-link" para="/religioso/dedicatoria">Editar dedicatória <Pencil size={18} aria-hidden="true" /></Elo>}</div>
-        {cartao ? <Lembrete cartao={cartao} /> : <p className="fr-nota">Um cartão impresso, com as suas palavras, acompanha o pedido.</p>}
-        <label className="fr-incluir"><input type="checkbox" checked={!!cartao} onChange={() => { if (cartao) { removerCartao(); setAviso('Cartão removido: R$ 7,00 a menos no total.'); } else navegar('/religioso/dedicatoria'); }} /><span>Incluir cartão com dedicatória (+ R$ 7,00)</span></label>
-      </section>}
       <Elo className="fr-link fr-voltar" para={INICIO}>Continuar explorando <ArrowLeft size={18} aria-hidden="true" /></Elo>
-    </div><aside className="fr-painel fr-resumo"><h2 className="fr-titulo">Seu presente</h2><Linhas t={t} /><Cupom cupom={cupom} setCupom={setCupom} />
+    </div><aside className="fr-painel fr-resumo"><h2 className="fr-titulo">Resumo</h2><Linhas t={t} />{t.cartao > 0 && <p className="fr-nota">Você edita ou remove o cartão no pagamento.</p>}<Cupom cupom={cupom} setCupom={setCupom} />
       <Botao onClick={seguir}>Ir para pagamento</Botao>{previsao && <p className="fr-nota">Entrega prevista até {dataPorExtenso(previsao)}</p>}</aside></div>
   </main></>;
 }
@@ -154,13 +149,47 @@ function FormularioEntrega({ inicial, enderecos, emailFixo, salvar }: { inicial:
   </form>;
 }
 
+/** A dedicatória é escrita aqui, no pagamento. Só entra no total depois de salva. */
+function EditorCartao({ fechar }: { fechar: () => void }) {
+  const { cartao, rascunho, guardarRascunho, confirmarCartao, setAviso } = useLoja();
+  const [texto, setTexto] = useState<Cartao>(cartao || rascunho);
+  const [tentou, setTentou] = useState(false);
+  const [cabe, setCabe] = useState(true);
+  const erros: any = errosDoCartao(texto);
+  if (!erros.message && !cabe) erros.message = 'O texto tem quebras de linha demais para o cartão. Junte algumas linhas para continuar.';
+  useEffect(() => { document.getElementById('carta-recipient')?.focus(); }, []);
+  const enviar = (e: any) => {
+    e.preventDefault();
+    setTentou(true);
+    if (Object.keys(erros).length) { document.getElementById(`carta-${Object.keys(erros)[0]}`)?.focus(); return; }
+    confirmarCartao(normalizarCartao(texto));
+    setAviso(cartao ? 'Dedicatória atualizada. O valor do cartão continua R$ 7,00.' : 'Cartão incluído: R$ 7,00 no total do pedido.');
+    fechar();
+  };
+  const campo = (c: keyof Cartao, rotulo: string, exemplo: string) => {
+    const n = contar(texto[c]), limite = LIMITES[c], erro = (tentou || n > limite || (c === 'message' && !cabe)) && erros[c];
+    const props = { id: `carta-${c}`, value: texto[c], placeholder: exemplo, 'aria-invalid': !!erro, 'aria-describedby': `ajuda-${c}`, onChange: (e: any) => { const novo = { ...texto, [c]: e.target.value }; setTexto(novo); if (!cartao) guardarRascunho(novo); } };
+    return <div className="fr-campo"><div><label htmlFor={`carta-${c}`}>{rotulo}</label>{(c === 'message' || n > limite - 6) && <span className={n > limite ? 'fr-excesso' : ''} aria-hidden="true">{n} / {limite}</span>}</div>
+      {c === 'message' ? <textarea rows={4} required {...props} /> : <input type="text" autoComplete="off" {...props} />}
+      <p id={`ajuda-${c}`} className={erro ? 'fr-erro' : 'fr-oculto'} role={erro ? 'alert' : undefined}>{erro || `${c === 'message' ? 'Obrigatória' : 'Opcional'}. Até ${limite} caracteres.`}</p></div>;
+  };
+  return <div className="fr-editor"><form onSubmit={enviar} noValidate>
+      {campo('recipient', 'Para quem é o presente?', 'Mãe')}{campo('message', 'Sua dedicatória', 'Hoje acendo uma vela por você.')}{campo('signature', 'Como você quer assinar?', 'Com amor, …')}
+      <Botao type="submit">{cartao ? 'Salvar alterações' : 'Adicionar cartão por R$ 7,00'}</Botao>
+      <p className="fr-nota">{cartao && 'Editar não gera outra cobrança. '}<button type="button" className="fr-link" onClick={fechar}>Cancelar</button></p>
+    </form>
+    <div className="fr-atelie" role="group" aria-label="Prévia do cartão"><Carta cartao={texto} aoAjustar={setCabe} /><p className="fr-papel"><MailOpen size={17} aria-hidden="true" /> Papel marfim · 10 × 15 cm</p></div>
+  </div>;
+}
+
 export function Pagamento() {
-  const { usuario, registrado, itens, erroSacola, abrirSacola, cartao, temElegivel, concluirCartao, setAviso } = useLoja();
-  useTitulo('Finalizar presente');
+  const { usuario, registrado, itens, erroSacola, abrirSacola, cartao, removerCartao, temElegivel, concluirCartao, setAviso } = useLoja();
+  useTitulo('Finalizar compra');
   const entrega = useEntrega(itens);
   const [dados, setDados] = useState<Partial<Dados> | null>(null);
   const [enderecos, setEnderecos] = useState<Endereco[]>([]);
   const [editar, setEditar] = useState(false);
+  const [escrevendo, setEscrevendo] = useState(false);
   const [forma, setForma] = useState<'pix' | 'cartao'>('pix');
   const [saldo, setSaldo] = useState(0);
   const [creditos, setCreditos] = useState(0);
@@ -204,10 +233,11 @@ export function Pagamento() {
   const festa = celebracaoDaPeca(itens.find(elegivel)?.product_name || '');
   const dia = festa && proximaData(festa);
   const chegaAntes = previsao && dia && previsao < dia && dia.getTime() - previsao.getTime() < 120 * 864e5;
-  const pronto = !editar && !!escolhido && !entrega.calculando && itens.every(i => i.disponivel) && !Object.keys(faltando(dados)).length;
+  // Uma dedicatória aberta e não salva não pode ficar de fora sem a pessoa perceber.
+  const pronto = !editar && !escrevendo && !!escolhido && !entrega.calculando && itens.every(i => i.disponivel) && !Object.keys(faltando(dados)).length;
   const comprar = async (dadosForma: any) => {
     if (trava.current) throw new Error('Pagamento em processamento.');
-    if (!pronto) { const m = 'Confirme os dados de entrega para continuar.'; setErro(m); throw new Error(m); }
+    if (!pronto) { const m = escrevendo ? 'Salve ou cancele a dedicatória para continuar.' : 'Confirme os dados de entrega para continuar.'; setErro(m); throw new Error(m); }
     trava.current = true; setOcupado(true); setErro('');
     try {
       const r = await pagar({ usuario: usuario!, perfil: dados as Perfil, endereco: dados as Endereco, itens, frete: escolhido!, cartao: temElegivel ? cartao : null, cupom, creditos: t.creditos, base: t.base, total: t.total }, dadosForma);
@@ -220,7 +250,7 @@ export function Pagamento() {
   };
   const avisoErro = erro && <p className="fr-erro" role="alert">{erro.message || erro}{erro.pedido && <> <Elo className="fr-link" para={`/religioso/pedido?id=${erro.pedido}`}>Ver o pedido</Elo></>}</p>;
   return <>{topo}<main id="conteudo" className="fr-compra fr-faixa">
-    <div className="fr-linha"><h1 className="fr-titulo">Finalizar <em>presente</em></h1><Passos n={editar ? 1 : 2} /></div>
+    <div className="fr-linha"><h1 className="fr-titulo">Finalizar <em>compra</em></h1><Passos n={editar ? 1 : 2} /></div>
     <div className="fr-compra-grade"><div>
       <section className="fr-painel"><div className="fr-linha"><h2 className="fr-titulo">Entrega do presente</h2>{!editar && <button type="button" className="fr-link" disabled={ocupado} onClick={() => setEditar(true)}>Editar <Pencil size={18} aria-hidden="true" /></button>}</div>
         {editar ? <FormularioEntrega inicial={dados} enderecos={enderecos} emailFixo={registrado} salvar={async (d, guardarE) => {
@@ -231,13 +261,17 @@ export function Pagamento() {
         }} /> : <><p className="fr-endereco"><MapPin size={21} aria-hidden="true" /><span><b>{dados.name}</b>{dados.street}, {dados.number}{dados.complement && ` · ${dados.complement}`} · {dados.city}, {dados.state}</span></p><OpcoesEntrega entrega={entrega} itens={itens} />
           {chegaAntes && <p className="fr-notificacao"><Gift size={21} aria-hidden="true" /><span>Chegada prevista antes {festa!.nome.startsWith('Festa') ? 'da ' : 'de '}{festa!.nome}, em {dataPorExtenso(dia!)}.</span></p>}</>}
       </section>
-      {cartao && temElegivel && <Lembrete cartao={cartao} />}
+      {temElegivel && <section className="fr-painel"><div className="fr-linha"><h2 className="fr-titulo">Cartão com dedicatória</h2>{cartao && !escrevendo && <button type="button" className="fr-link" disabled={ocupado} onClick={() => setEscrevendo(true)}>Editar dedicatória <Pencil size={18} aria-hidden="true" /></button>}</div>
+        {!cartao && !escrevendo && <p className="fr-nota">Opcional. Um cartão impresso, com as suas palavras, acompanha o pedido.</p>}
+        <label className="fr-incluir"><input type="checkbox" checked={!!cartao || escrevendo} disabled={ocupado} onChange={() => { if (cartao) { removerCartao(); setAviso('Cartão removido: R$ 7,00 a menos no total.'); } setEscrevendo(!cartao && !escrevendo); }} /><span>Incluir cartão com dedicatória (+ R$ 7,00)</span></label>
+        {escrevendo ? <EditorCartao fechar={() => setEscrevendo(false)} /> : cartao && <Lembrete cartao={cartao} />}
+      </section>}
       <section className="fr-painel"><h2 className="fr-titulo">Forma de pagamento</h2>
         <div className="fr-formas" role="radiogroup" aria-label="Forma de pagamento">
           <label className={forma === 'pix' ? 'fr-marcada' : ''}><input type="radio" name="forma" checked={forma === 'pix'} disabled={ocupado} onChange={() => setForma('pix')} /><QrCode size={21} aria-hidden="true" /><span><b>Pix</b>O QR Code aparece na próxima etapa.</span></label>
           <label className={forma === 'cartao' ? 'fr-marcada' : ''}><input type="radio" name="forma" checked={forma === 'cartao'} disabled={ocupado} onChange={() => setForma('cartao')} /><CreditCard size={21} aria-hidden="true" /><span><b>Cartão de crédito</b></span></label>
         </div>
-        {forma === 'cartao' && (pronto && t.total > 0 ? <PagarComCartao key={t.total} total={t.total} dados={dados as Dados} salvos={salvos} convidado={!registrado} comprar={comprar} /> : <p className="fr-nota">Confirme a entrega para abrir os dados do cartão.</p>)}
+        {forma === 'cartao' && (pronto && t.total > 0 ? <PagarComCartao key={t.total} total={t.total} dados={dados as Dados} salvos={salvos} convidado={!registrado} comprar={comprar} /> : <p className="fr-nota">{escrevendo ? 'Salve ou cancele a dedicatória para abrir os dados do cartão.' : 'Confirme a entrega para abrir os dados do cartão.'}</p>)}
         {saldo > 0 && <div className="fr-creditos"><label htmlFor="creditos">Usar Créditos Freo <small>{saldo} disponíveis · 10 créditos valem R$ 1,00</small></label><input id="creditos" type="number" inputMode="numeric" min={0} max={Math.min(saldo, t.maxCreditos)} value={creditos || ''} placeholder="0" disabled={ocupado} onChange={e => setCreditos(Math.max(0, Math.min(saldo, Math.floor(Number(e.target.value) || 0))))} /></div>}
       </section>
       <Elo className="fr-link fr-voltar" para="/religioso/sacola">Voltar à sacola <ArrowLeft size={18} aria-hidden="true" /></Elo>
@@ -245,7 +279,7 @@ export function Pagamento() {
       {itens.map(i => <div className="fr-item" key={i.id}><Miniatura item={i} /><div><b>{nomeItem(i)}</b><span>{[variacaoCurta(i.variant), i.quantity > 1 && `${i.quantity} peças`].filter(Boolean).join(' · ')}</span></div><strong>{reais(centavos(i.price) * i.quantity)}</strong></div>)}
       <Linhas t={t} />{!ocupado && <Cupom cupom={cupom} setCupom={setCupom} />}
       {forma === 'pix' || t.total === 0 ? <Botao disabled={!pronto || ocupado} icone={<QrCode size={19} aria-hidden="true" />} onClick={() => comprar({ payment_method_id: 'pix' }).catch(() => { /* o erro aparece abaixo */ })}>{ocupado ? 'Preparando seu pedido…' : t.total === 0 ? 'Finalizar com créditos' : `Gerar Pix de ${reais(t.total)}`}</Botao> : <p className="fr-nota">Confirme o pagamento de {reais(t.total)} nos dados do cartão.</p>}
-      {avisoErro}{previsao && <p className="fr-nota">Entrega prevista até {dataPorExtenso(previsao)}</p>}</aside></div>
+      {escrevendo && <p className="fr-nota">Salve ou cancele a dedicatória para pagar.</p>}{avisoErro}{previsao && <p className="fr-nota">Entrega prevista até {dataPorExtenso(previsao)}</p>}</aside></div>
   </main></>;
 }
 function PagarComCartao({ total, dados, salvos, convidado, comprar }: { total: number; dados: Dados; salvos: any[]; convidado: boolean; comprar: (f: any) => Promise<void> }) {

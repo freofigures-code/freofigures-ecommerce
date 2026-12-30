@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowRight, ArrowUpRight, Heart, Lock, Menu, Search, ShoppingBag, User, X } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Heart, Lock, Menu, Search, ShoppingBag, Truck, User, X } from 'lucide-react';
 import { CHAVE_CARTAO, ajustarDono, elegivel, estadoInicial, lerEstado, reais, saudacao, trecho, CARTAO_CENTAVOS } from './logic.mjs';
-import { carregarCatalogo, carregarSacola, db, guardar, recuperar, recuperarSacolaAnonima, convidado, type Cartao, type ItemSacola, type Usuario } from './api';
+import { carregarCatalogo, carregarFreteGratis, carregarSacola, db, guardar, recuperar, recuperarSacolaAnonima, convidado, type Cartao, type ItemSacola, type Usuario } from './api';
 
 // ── Navegação ─────────────────────────────────────────────────────────────
 
@@ -42,6 +42,7 @@ function useEstado() {
   const [erroSacola, setErroSacola] = useState('');
   const [produtos, setProdutos] = useState<any[] | null>(null);
   const [erroCatalogo, setErroCatalogo] = useState(false);
+  const [freteGratis, setFreteGratis] = useState('');
   const [cartao, setCartao] = useState(() => lerEstado(localStorage.getItem(CHAVE_CARTAO)));
   const [favoritos, setFavoritos] = useState<string[]>(() => (recuperar<string[]>('freo_religioso_favoritos') || []).map(String));
   const [aviso, setAviso] = useState('');
@@ -71,6 +72,7 @@ function useEstado() {
   useEffect(() => {
     if (!db) { setUsuario(null); setErroCatalogo(true); setItens([]); return; }
     abrirCatalogo();
+    void carregarFreteGratis().then(setFreteGratis, () => { /* sem a regra, a faixa não aparece */ });
     const entrou = async (u: Usuario | null) => {
       const mudou = atual.current?.id !== u?.id || !!atual.current?.is_anonymous !== !!u?.is_anonymous;
       atual.current = u;
@@ -95,19 +97,19 @@ function useEstado() {
   useEffect(() => {
     if (!itens || erroSacola || !cartao.card || temElegivel || usuario === undefined) return;
     mudarCartao(e => e.card ? { ...e, draft: e.card, card: null } : e);
-    setAviso('O cartão saiu da sacola porque não há mais uma peça religiosa. O texto continua guardado como rascunho.');
+    setAviso('O cartão saiu do pedido porque não há mais uma peça religiosa. O texto continua guardado como rascunho.');
   }, [itens, cartao.card, temElegivel, usuario, erroSacola, mudarCartao]);
 
   return useMemo(() => ({
     usuario, registrado: !!usuario && !convidado(usuario), itens, erroSacola, abrirSacola, temElegivel, quantidade: (itens || []).reduce((s, i) => s + i.quantity, 0),
-    produtos, erroCatalogo, abrirCatalogo, aviso, setAviso, favoritos,
+    produtos, erroCatalogo, abrirCatalogo, freteGratis, aviso, setAviso, favoritos,
     alternarFavorito: (id: any) => setFavoritos(f => { const n = f.includes(String(id)) ? f.filter(x => x !== String(id)) : [...f, String(id)]; guardar('freo_religioso_favoritos', n); return n; }),
     rascunho: cartao.draft as Cartao, cartao: cartao.card as Cartao | null,
     guardarRascunho: (draft: Cartao) => mudarCartao(e => ({ ...e, draft })),
     confirmarCartao: (c: Cartao) => mudarCartao(e => ({ ...e, draft: c, card: c, owner: usuario?.id || e.owner, anon: !usuario || convidado(usuario) })),
     removerCartao: () => mudarCartao(e => ({ ...e, draft: e.card || e.draft, card: null })),
     concluirCartao: () => mudarCartao(e => ({ ...estadoInicial(), owner: e.owner, anon: e.anon })),
-  }), [usuario, itens, erroSacola, abrirSacola, temElegivel, produtos, erroCatalogo, abrirCatalogo, aviso, favoritos, cartao, mudarCartao]);
+  }), [usuario, itens, erroSacola, abrirSacola, temElegivel, produtos, erroCatalogo, abrirCatalogo, freteGratis, aviso, favoritos, cartao, mudarCartao]);
 }
 export function Loja({ children }: { children: ReactNode }) {
   const estado = useEstado();
@@ -126,12 +128,12 @@ export const Estrela = ({ className = '' }) => <svg className={`fr-estrela ${cla
 export const Etiqueta = ({ children, icone, className = '' }: { children: ReactNode; icone?: ReactNode; className?: string }) => <p className={`fr-etiqueta ${className}`}>{icone === undefined ? <Estrela /> : icone}<span>{children}</span></p>;
 export const Assinatura = () => <Elo para={INICIO} className="fr-marca"><img src="/religioso/marca-fundo-vinho.svg" alt="Freo Figures Religioso, início" width="199" height="42" /></Elo>;
 
-const MENU = [['Início', INICIO], ['Festas', '/religioso/festas'], ['Imagens', '/religioso/pecas?tipo=imagens'], ['Lembranças', '/religioso/pecas?tipo=lembrancas'], ['Dedicatórias', '/religioso/dedicatoria']];
+const MENU = [['Início', INICIO], ['Ofertas', '/religioso/pecas?tipo=ofertas'], ['Festas', '/religioso/festas'], ['Imagens', '/religioso/pecas?tipo=imagens'], ['Lembranças', '/religioso/pecas?tipo=lembrancas']];
 export const iniciais = (nome: string) => { const p = nome.trim().split(/\s+/).filter(Boolean); return ((p[0]?.[0] || '') + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase(); };
 export function nomeDe(u: Usuario | null | undefined) { return String(u?.user_metadata?.full_name || u?.user_metadata?.name || u?.email?.split('@')[0] || ''); }
 
 export function Topo({ ativo, seguro }: { ativo?: string; seguro?: boolean }) {
-  const { quantidade, registrado, usuario } = useLoja();
+  const { quantidade, registrado, usuario, freteGratis } = useLoja();
   const [menu, setMenu] = useState(false);
   const [busca, setBusca] = useState(false);
   const campo = useRef<HTMLInputElement>(null);
@@ -143,7 +145,7 @@ export function Topo({ ativo, seguro }: { ativo?: string; seguro?: boolean }) {
     <input ref={busca ? campo : undefined} name="busca" type="search" aria-label="Buscar peças religiosas" placeholder="Buscar por santo ou peça" /><button type="submit" aria-label="Buscar"><Search size={20} /></button>
   </form>;
   const conta = ativo === 'conta' && registrado;
-  return <header className="fr-topo fr-faixa" onKeyDown={e => { if (e.key === 'Escape') { setMenu(false); setBusca(false); } }}>
+  return <>{freteGratis && <p className="fr-tarja"><Truck size={17} aria-hidden="true" /> {freteGratis}</p>}<header className="fr-topo fr-faixa" onKeyDown={e => { if (e.key === 'Escape') { setMenu(false); setBusca(false); } }}>
     <a className="fr-pular" href="#conteudo">Ir para o conteúdo</a>
     <Assinatura />
     <nav className="fr-nav" aria-label="Linha religiosa">{MENU.map(([nome, para]) => <Elo key={nome} para={para} aria-current={ativo === nome ? 'page' : undefined}>{nome}{ativo === nome && <Estrela />}</Elo>)}</nav>
@@ -155,7 +157,7 @@ export function Topo({ ativo, seguro }: { ativo?: string; seguro?: boolean }) {
     </div>
     {busca && <div className="fr-gaveta">{buscar}</div>}
     {menu && <div className="fr-gaveta">{buscar}<nav aria-label="Menu">{MENU.map(([nome, para]) => <Elo key={nome} para={para} aria-current={ativo === nome ? 'page' : undefined}>{nome}</Elo>)}</nav></div>}
-  </header>;
+  </header></>;
 }
 export const Rodape = () => <footer className="fr-rodape fr-faixa"><nav aria-label="Loja"><a href="/?categorias=1">Toda a loja Freo Figures</a><a href="/faq.html">Dúvidas</a><a href="/politicas.html">Trocas, envio e privacidade</a><a href="mailto:contato@freofigures.com.br">contato@freofigures.com.br</a></nav></footer>;
 

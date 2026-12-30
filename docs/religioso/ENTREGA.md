@@ -10,6 +10,15 @@ node scripts/religioso-homologacao.mjs
 
 Abra http://localhost:4180/homologacao: há contas de teste, a lista de pedidos e o botão que confirma o Pix de teste. O banco fica em memória e recomeça a cada execução. Pagamento, frete, CEP e e-mail são simulados, e a página não consegue se conectar à produção.
 
+Para ver com peças reais, aponte `CATALOGO` para um arquivo JSON com linhas públicas da tabela `products`. Nesse modo as fotos vêm da internet e o frete grátis nacional fica ativo.
+
+## Início e dedicatória
+
+- O início mostra ofertas, categorias, mais imagens, festas e lembranças, com as peças do catálogo.
+- O selo de desconto vale para todos os tamanhos: compara o preço cheio com o tamanho mais caro. Abaixo de 5% não aparece.
+- “Frete grátis para todo o Brasil” vem de `/admin/frete.html`. Só aparece se a regra ativa cobrir os 27 estados e mostra o valor mínimo quando passa de R$ 1,00.
+- A dedicatória é escolhida e escrita só no pagamento. O início apenas explica. `/religioso/dedicatoria` leva ao pagamento ou, sem peça na sacola, ao início.
+
 ## Conferir
 
 ```powershell
@@ -44,6 +53,7 @@ Para voltar atrás, publique a versão anterior do site. A tabela pode ficar: pe
 
 ## Diferenças em relação às telas
 
+- O início ganhou formato de loja e a dedicatória passou para o pagamento, a pedido, em 30/12/2026.
 - As opções de entrega aparecem quando a transportadora oferece mais de uma.
 - Cupom e Créditos Freo, que já existem na loja, foram mantidos.
 - “Embalagem para presente” e “2x de R$ 74,95” saíram: a loja não tem esses dados.

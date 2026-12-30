@@ -19,7 +19,7 @@
 .freo-religioso b, .freo-religioso strong { font-weight: 530; }
 .fr-faixa { padding-inline: var(--margem); }
 .fr-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.fr-pular { position: absolute; left: 12px; top: -60px; z-index: 5; background: var(--luz); color: var(--vinho); padding: 10px 16px; }
+.fr-pular { position: absolute; left: 12px; top: -140px; z-index: 5; background: var(--luz); color: var(--vinho); padding: 10px 16px; }
 .freo-religioso .fr-pular:focus { top: 12px; }
 .fr-estrela { width: 24px; height: 24px; flex: none; color: #a8622c; }
 .fr-miolo { fill: var(--marfim); }
@@ -80,17 +80,18 @@ h2.fr-titulo { font-size: 32px; letter-spacing: -.02em; }
 .fr-rodape a:hover { text-decoration: underline; }
 
 /* 01 Início */
-.fr-abertura { position: relative; isolation: isolate; height: 593px; background: #1d0508; color: #fff; overflow: hidden; }
+.fr-abertura { position: relative; isolation: isolate; height: 430px; background: #1d0508; color: #fff; overflow: hidden; }
 .fr-abertura .fr-fundo { left: auto; right: 0; width: 79%; object-position: right 0; }
 .fr-abertura::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, #1d0508 21%, #1d050800 48%), linear-gradient(0deg, #1d0508b3, #1d050800 40%); }
 .fr-abertura:is(.fr-capa-arcanjos, .fr-capa-natal) .fr-fundo { width: 55%; object-position: 50% 38%; }
 .fr-abertura:is(.fr-capa-arcanjos, .fr-capa-natal)::before { background: linear-gradient(90deg, #1d0508 45%, #1d050800 70%), linear-gradient(0deg, #1d050899, #1d050800 40%); }
-.fr-abertura-texto { padding-top: 84px; }
+.fr-abertura-texto { padding-top: 46px; }
 .fr-abertura .fr-etiqueta, .fr-convite .fr-etiqueta, .fr-painel-festa .fr-etiqueta, .fr-arte .fr-etiqueta, .fr-confirmacao figure .fr-etiqueta { color: #f6ceba; }
 :is(.fr-abertura, .fr-convite, .fr-painel-festa, .fr-arte, .fr-confirmacao figure) .fr-etiqueta .fr-estrela, .fr-pontos .fr-estrela { color: #f0ca83; }
-.fr-abertura h1 { font-size: 102px; line-height: .9; letter-spacing: -.04em; margin: 27px 0 30px; }
+.fr-abertura h1 { font-size: 72px; line-height: .92; letter-spacing: -.04em; margin: 18px 0; }
+.fr-abertura h1 em { display: block; }
 .fr-abertura h1 em, .fr-convite h2 em, .fr-painel-festa h2 em, .fr-arte em { color: var(--luz); }
-.fr-abertura-texto > p:not(.fr-etiqueta) { max-width: 465px; font-size: 19px; font-weight: 340; color: #f3e3da; margin-bottom: 30px; }
+.fr-abertura-texto > p:not(.fr-etiqueta) { max-width: 465px; font-size: 19px; font-weight: 340; color: #f3e3da; margin-bottom: 22px; }
 .fr-passagem { position: absolute; left: 0; right: 0; bottom: 24px; display: flex; justify-content: space-between; align-items: center; }
 .fr-passagem > div { display: flex; gap: 8px; align-items: center; }
 .fr-passagem button { width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid #ffffff4d; border-radius: 50%; }
@@ -99,20 +100,38 @@ h2.fr-titulo { font-size: 32px; letter-spacing: -.02em; }
 .fr-pontos i { width: 6px; height: 6px; border-radius: 50%; background: #fff8; }
 .fr-pontos { margin-left: -3px; }
 .fr-passagem .fr-pontos { gap: 0; }
-.fr-colecao { position: relative; padding-block: 48px 54px; }
-.fr-colecao h2 { font-size: 49px; letter-spacing: -.033em; }
-.fr-joia { position: absolute; z-index: 1; top: -23px; left: 50%; width: 88px; height: 48px; margin-left: -44px; border-radius: 55% 55% 0 0 / 100% 100% 0 0; background: linear-gradient(#bf995f, #bf995f) 9px 50%/17px 1px no-repeat, linear-gradient(#bf995f, #bf995f) 62px 50%/17px 1px no-repeat, var(--marfim); display: grid; place-items: center; }
+/* Vitrine de compra */
+.fr-tarja { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 38px; padding: 6px 16px; background: var(--luz); color: var(--vinho); font-size: 14px; font-weight: 530; text-align: center; }
+.freo-religioso .fr-vantagens { list-style: none; margin: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 24px; padding-block: 20px; background: var(--papel); border-bottom: 1px solid var(--linha); }
+.fr-vantagens li { display: flex; align-items: center; gap: 13px; font-size: 14px; line-height: 1.35; color: var(--secundaria); }
+.fr-vantagens b { display: block; font-size: 15px; color: var(--tinta); }
+.fr-vantagens svg { color: var(--realce); }
+.fr-prateleira, .fr-categorias { padding-block: 40px 0; }
+.fr-prateleira h2, .fr-categorias h2 { font-size: 42px; letter-spacing: -.033em; }
+.fr-categorias > div { display: grid; grid-template-columns: repeat(6, 1fr); gap: 20px; margin-top: 20px; }
+.fr-categorias a { display: grid; gap: 11px; text-align: center; }
+.fr-categorias a:hover b { text-decoration: underline; text-underline-offset: 4px; }
+.fr-categorias :is(img, .fr-sem-foto) { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 50%; border: 1px solid #bf995f; padding: 5px; }
+.fr-festas-inicio .fr-eventos { margin-top: 22px; }
+.fr-prateleira + .fr-convite, .fr-convite { margin-top: 54px; }
+.fr-desconto { position: absolute; left: 0; bottom: 13px; background: var(--bordo); color: #fff; font-size: 13px; font-weight: 530; padding: 5px 11px; border-radius: 0 3px 3px 0; }
+.fr-extra { min-height: 33px; padding-bottom: 12px !important; font-size: 13.5px; font-weight: 500; color: var(--couro); margin-top: 3px !important; }
+.freo-religioso .fr-comprar-peca { min-height: 44px; width: 100%; gap: 10px; margin-top: auto; font-size: 15px; }
+.freo-religioso .fr-sem-estoque, .freo-religioso .fr-sem-estoque:hover { background: #eadfd2; color: var(--secundaria); }
+.fr-ordenar { display: flex; align-items: center; gap: 18px; }
+.fr-ordenar select { background: var(--papel); border: 1px solid #cab5a5; border-radius: 3px; min-height: 44px; padding: 8px 12px; font-size: 15px; }
 .fr-grade { display: grid; grid-template-columns: repeat(4, 1fr); gap: 34px 22px; margin-top: 23px; }
 .fr-grade-3 { grid-template-columns: repeat(3, 1fr); }
-.fr-arco { position: relative; aspect-ratio: 1; }
-.fr-arco > a { display: block; height: 100%; }
-.fr-arco :is(img, .fr-sem-foto) { width: 100%; height: 100%; object-fit: cover; border-radius: 52% 52% 4px 4px / 34% 34% 4px 4px; background: #f0e6da; }
+.fr-arco { position: relative; aspect-ratio: 9/10; min-height: 0; flex: none; }
+.fr-arco > a { position: absolute; inset: 0; }
+.fr-arco :is(img, .fr-sem-foto) { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; border-radius: 52% 52% 4px 4px / 34% 34% 4px 4px; background: #f0e6da; }
 .fr-sem-foto { display: grid; place-items: center; background: #f0e6da; }
 .freo-religioso .fr-coracao { position: absolute; right: 13px; bottom: 13px; width: 36px; height: 36px; border-radius: 50%; background: #260d13af; color: #fff; display: grid; place-items: center; }
-.fr-peca .fr-etiqueta { margin-top: 17px; font-size: 11px; letter-spacing: .14em; color: #84412d; }
+.fr-peca { display: flex; flex-direction: column; }
+.fr-peca .fr-etiqueta { margin-top: 15px; font-size: 11px; letter-spacing: .14em; color: #84412d; }
 .fr-peca h3 { font: 600 27px/1.12 var(--serifa); letter-spacing: -.02em; margin: 7px 0 4px; }
-.fr-preco { display: flex; justify-content: space-between; align-items: center; font-size: 15px; }
-.fr-preco span { color: var(--secundaria); font-size: 14px; }
+.fr-preco { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 9px; font-size: 17px; }
+.fr-preco s { color: var(--secundaria); font-size: 14px; }
 .fr-convite { display: grid; grid-template-columns: .9fr 1.1fr; gap: 7%; align-items: center; min-height: 642px; padding-block: 60px; overflow: hidden; color: #fffbf1; background: radial-gradient(ellipse at 68% 62%, #782d3a 0%, transparent 61%), linear-gradient(125deg, #2a0f16, #53111f 67%, #340f17); }
 .fr-convite h2 { font-size: 64px; line-height: .99; letter-spacing: -.033em; margin: 23px 0; }
 .fr-convite h2 em { display: block; }
@@ -168,8 +187,6 @@ h2.fr-titulo { font-size: 32px; letter-spacing: -.02em; }
 .fr-evento h3 { font: 600 28px/1.1 var(--serifa); letter-spacing: -.02em; margin: 9px 0 6px; }
 .fr-evento p:not(.fr-etiqueta) { font-size: 15px; color: var(--secundaria); margin-bottom: 12px; }
 .fr-evento:hover .fr-link { text-decoration: underline; text-underline-offset: 4px; }
-.fr-faixa-cartao { display: flex; align-items: center; gap: 15px; background: #f1e5d6; padding: 22px 28px; margin-top: 32px; }
-.fr-faixa-cartao .fr-link { margin-left: auto; }
 
 /* 03 Produto */
 .fr-produto { padding-block: 30px 46px; }
@@ -369,22 +386,17 @@ p.fr-cupom { display: flex; justify-content: space-between; align-items: center;
 .fr-formulario .fr-incluir { margin: 0 0 20px; }
 .fr-formulario input[readonly] { background: #f3ece2; }
 
-/* 07 Dedicatória */
-.fr-dedicatoria { display: grid; grid-template-columns: .9fr 1.1fr; gap: 8%; align-items: center; max-width: 1500px; margin-inline: auto !important; padding-block: 50px; }
-.fr-dedicatoria form { padding-left: 16px; }
-.fr-dedicatoria h1 { margin: 18px 0 12px; }
-.fr-dedicatoria form > .fr-apoio { margin-bottom: 29px; }
-.fr-dedicatoria .fr-campo { margin-bottom: 20px; }
-.fr-dedicatoria .fr-campo label { font-size: 16px; }
-.fr-dedicatoria .fr-campo :is(input, textarea) { padding: 13px 16px; font-size: 17px; line-height: 1.4; resize: none; }
-.fr-dedicatoria textarea { min-height: 123px !important; }
-.fr-dedicatoria .fr-botao { width: 100%; }
-.fr-dedicatoria form > .fr-nota { text-align: center; margin-top: 14px; min-height: 24px; }
-.fr-dedicatoria .fr-nota .fr-link { font-size: 14px; margin-left: 6px; }
-.fr-atelie { min-height: 744px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 25px; border-radius: 5px; background: radial-gradient(ellipse at 20% 55%, #88384a 0%, transparent 81%), linear-gradient(125deg, #2a0f16, #511521 67%, #340f17); }
-.fr-atelie > .fr-etiqueta, .fr-papel { color: #f3d8c2; }
-.fr-atelie .fr-carta { width: min(380px, 85%); }
-.fr-papel { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 350; }
+/* 07 Dedicatória, dentro do pagamento */
+.fr-editor { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 24px; margin-top: 20px; }
+.fr-editor .fr-campo { margin-bottom: 16px; }
+.fr-editor textarea { min-height: 116px !important; resize: none; line-height: 1.4; }
+.fr-editor .fr-botao { width: 100%; }
+.fr-editor form > .fr-nota { text-align: center; margin-top: 12px; }
+.fr-painel .fr-incluir + .fr-lembrete { margin-top: 18px; }
+.fr-atelie { padding: 22px 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; border-radius: 5px; background: radial-gradient(ellipse at 20% 55%, #88384a 0%, transparent 81%), linear-gradient(125deg, #2a0f16, #511521 67%, #340f17); }
+.fr-papel { color: #f3d8c2; }
+.fr-atelie .fr-carta { width: min(300px, 100%); }
+.fr-papel { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 350; }
 
 /* 09 Confirmação */
 .fr-confirmacao { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 89px; align-items: center; padding-block: 58px 78px; }
@@ -412,7 +424,6 @@ p.fr-cupom { display: flex; justify-content: space-between; align-items: center;
 
 @media (max-width: 1180px) {
   .fr-nav { gap: 24px; }
-  .fr-abertura h1 { font-size: 84px; }
   .fr-produto-grade, .fr-confirmacao { gap: 48px; }
   .fr-eventos { grid-template-columns: 1fr 1fr; }
   h1.fr-titulo { font-size: 54px; }
@@ -423,12 +434,11 @@ p.fr-cupom { display: flex; justify-content: space-between; align-items: center;
   .fr-nav, .freo-religioso .fr-acoes .fr-so-desktop { display: none; }
   .freo-religioso .fr-acoes .fr-so-celular { display: grid; }
   .fr-grade { grid-template-columns: 1fr 1fr; }
-  .fr-compra-grade, .fr-produto-grade, .fr-confirmacao, .fr-dedicatoria, .fr-convite { grid-template-columns: minmax(0, 1fr); }
+  .freo-religioso .fr-vantagens { grid-auto-flow: row; grid-template-columns: 1fr 1fr; gap: 16px 20px; }
+  .fr-categorias > div { grid-template-columns: repeat(3, 1fr); }
+  .fr-compra-grade, .fr-produto-grade, .fr-confirmacao, .fr-convite { grid-template-columns: minmax(0, 1fr); }
   .fr-convite { gap: 36px; }
   .fr-produto-grade { gap: 28px; }
-  .fr-dedicatoria { gap: 32px; }
-  .fr-dedicatoria form { padding: 0; }
-  .fr-atelie { min-height: 0; padding-block: 28px; }
   .fr-login { grid-template-columns: minmax(0, 1fr); min-height: 0; }
   .fr-arte { height: 315px; padding: 23px 26px; }
   .fr-arte .fr-fundo { object-position: 50% 0; }
@@ -457,25 +467,33 @@ p.fr-cupom { display: flex; justify-content: space-between; align-items: center;
   .fr-estrela { width: 20px; height: 20px; }
   .fr-linha { gap: 12px; }
   .fr-link { gap: 6px; font-size: 13.5px; }
-  .fr-abertura { height: 683px; }
-  .freo-religioso .fr-abertura .fr-fundo { width: 100%; height: 56%; object-position: 72% 0; }
+  .fr-tarja { font-size: 13px; }
+  .fr-abertura { height: 500px; }
+  .freo-religioso .fr-abertura .fr-fundo { width: 100%; height: 62%; object-position: 72% 0; }
   .freo-religioso .fr-abertura::before { background: linear-gradient(0deg, #1d0508 44%, #1d050800 70%); }
-  .fr-abertura-texto { position: absolute; inset: auto 0 80px; padding-top: 0; }
+  .fr-abertura-texto { position: absolute; inset: auto 0 62px; padding-top: 0; }
   .fr-abertura .fr-etiqueta { font-size: 11px; letter-spacing: .12em; }
-  .fr-abertura h1 { font-size: 61px; margin: 13px 0 17px; line-height: .93; }
-  .fr-abertura-texto > p:not(.fr-etiqueta) { font-size: 16px; margin-bottom: 22px; }
+  .fr-abertura h1 { font-size: 46px; margin: 10px 0 12px; line-height: .95; }
+  .fr-abertura-texto > p:not(.fr-etiqueta) { font-size: 15px; margin-bottom: 16px; }
   .fr-abertura .fr-botao, .fr-convite .fr-botao { min-height: 49px; padding-inline: 17px; gap: 14px; }
-  .fr-passagem { bottom: 20px; }
+  .fr-passagem { bottom: 12px; }
+  .freo-religioso .fr-vantagens { gap: 14px 12px; padding-block: 16px; }
+  .fr-vantagens li { align-items: flex-start; gap: 9px; font-size: 12.5px; }
+  .fr-vantagens b { font-size: 14px; }
+  .fr-prateleira, .fr-categorias { padding-top: 30px; }
+  .fr-prateleira h2, .fr-categorias h2 { font-size: 30px; }
+  .fr-prateleira .fr-link { white-space: nowrap; }
+  .fr-categorias > div { gap: 16px 12px; }
+  .fr-categorias b { font-size: 14px; }
+  .fr-convite { margin-top: 36px; }
+  .fr-desconto { font-size: 12px; padding: 4px 8px; }
+  .fr-lista > .fr-linha { flex-wrap: wrap; }
   .fr-passagem button { width: 34px; height: 34px; }
-  .fr-colecao { padding-block: 34px; }
-  .fr-joia { transform: scale(.72); }
-  .fr-colecao h2 { font-size: 29px; max-width: 170px; }
-  .fr-colecao .fr-link { white-space: nowrap; }
   .fr-grade { gap: 24px 13px; margin-top: 16px; }
   .fr-peca .fr-etiqueta { font-size: 9px; letter-spacing: .09em; margin-top: 11px; }
   .fr-peca h3 { font-size: 21px; line-height: 1.05; margin-top: 5px; }
-  .fr-preco > svg { display: none; }
-  .fr-preco { flex-wrap: wrap; font-size: 14px; }
+  .fr-preco { font-size: 15px; }
+  .fr-extra { font-size: 12.5px; }
   .freo-religioso .fr-coracao { width: 29px; height: 29px; right: 13px; bottom: 13px; }
   .fr-coracao svg { width: 15px; }
   .fr-coracao::after { content: ''; position: absolute; inset: -8px; }
@@ -497,8 +515,6 @@ p.fr-cupom { display: flex; justify-content: space-between; align-items: center;
   .fr-eventos { grid-template-columns: 1fr; }
   .fr-evento { min-height: 187px; }
   .fr-evento h3 { font-size: 26px; }
-  .fr-faixa-cartao { flex-wrap: wrap; padding: 16px 17px; gap: 10px 15px; }
-  .fr-faixa-cartao .fr-link { margin-left: 35px; flex-basis: 80%; }
   .fr-produto { padding-block: 22px 28px; }
   .fr-trilha { margin-bottom: 20px; font-size: 13px; }
   .fr-miniaturas { margin-top: 18px; }
@@ -538,10 +554,7 @@ p.fr-cupom { display: flex; justify-content: space-between; align-items: center;
   .fr-item { gap: 10px; }
   .fr-item strong { font-size: 15px; }
   .fr-item div > span { font-size: 13px; }
-  .fr-dedicatoria { padding-block: 34px; }
-  .fr-dedicatoria form > .fr-apoio { font-size: 16px; }
-  .fr-atelie .fr-carta { width: 77%; }
-  .fr-atelie { gap: 23px; }
+  .fr-editor { grid-template-columns: minmax(0, 1fr); }
   .fr-confirmacao { padding-block: 24px 40px; gap: 26px; }
   .fr-confirmacao figcaption { padding: 80px 24px 24px; }
   .fr-obrigado h1 { font-size: 41px; margin: 16px 0 14px; }
@@ -555,7 +568,7 @@ p.fr-cupom { display: flex; justify-content: space-between; align-items: center;
 }
 @media (max-width: 385px) {
   .fr-topo:not(:has(.fr-segura)) .fr-marca img { width: 150px; }
-  .fr-abertura h1 { font-size: 54px; }
+  .fr-abertura h1 { font-size: 42px; }
   .fr-segura { font-size: 13px; }
   .fr-destino { flex-wrap: wrap; }
   .fr-comprar .fr-botao svg { display: none; }

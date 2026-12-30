@@ -1,11 +1,17 @@
-import { StrictMode } from 'react';
+import { StrictMode, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import './religioso.css';
-import { Botao, INICIO, Loja, Topo, Vazio, useLocal } from './base';
-import { Dedicatoria, Festas, Inicio, Pecas, Produto } from './vitrine';
+import { Botao, Carregando, INICIO, Loja, Topo, Vazio, navegar, useLocal, useLoja } from './base';
+import { Festas, Inicio, Pecas, Produto } from './vitrine';
 import { Pagamento, Pedido, Sacola } from './compra';
 import { Conta, Entrar, Impressao } from './conta';
 
+/** Endereço antigo do editor: a dedicatória agora é escrita no pagamento. */
+function Dedicatoria() {
+  const { itens, temElegivel } = useLoja();
+  useEffect(() => { if (itens) navegar(temElegivel ? '/religioso/pagamento' : INICIO, true); }, [itens, temElegivel]);
+  return <Carregando />;
+}
 function Rotas() {
   const url = useLocal(), busca = url.searchParams, rota = url.pathname.replace(/\/$/, '');
   if (rota === '/produto') return <Produto key={busca.get('id')} id={busca.get('id') || ''} />;
