@@ -26,7 +26,7 @@ A segunda percorre a compra no Chrome em 1440, 430 e 360 px e regrava `docs/reli
 
 1. Feito: migração `20261229120000_religious_dedication_card.sql`. Não execute de novo.
 2. Feito: função `freo-checkout`, com exigência de JWT mantida.
-3. **Pendente, antes de vender com cartão:** `freo-payment-sync` responde erro 500 porque procura o segredo `MERCADOPAGO_ACCESS_TOKEN`, e no Supabase só existe `MP_ACCESS_TOKEN`. Sem isso o pagamento não é verificado e o painel não libera a impressão.
+3. Feito: segredo `MERCADOPAGO_ACCESS_TOKEN` criado no Supabase. A `freo-payment-sync` voltou a verificar pagamentos em 30/12/2026, e é essa verificação que libera a impressão do cartão.
 4. Deploy do site a partir da `main`.
 5. Compra de teste com e sem cartão.
 
@@ -36,7 +36,6 @@ Para voltar atrás, publique a versão anterior do site. A tabela pode ficar: pe
 
 | Integração | O que falta |
 | --- | --- |
-| Supabase | Segredo `MERCADOPAGO_ACCESS_TOKEN` (passo 3). |
 | n8n `criar-pagamento` | Confirmar que usa `transaction_amount` (já com o cartão) sem recalcular pelos itens. |
 | Mercado Pago | Formulário real de cartão, cartões salvos e Pix, com credenciais de teste. |
 | Login | Link por e-mail, criação de conta e Google, que voltam por `freofigures.com.br/auth/callback.html`. |
