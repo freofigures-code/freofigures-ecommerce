@@ -7,6 +7,26 @@ const money = (n: number) => Math.max(0, Math.round(n * 100) / 100);
 const value = (r: { data: any; error: unknown }): any => { if (r.error) throw r.error; return r.data; };
 const discount = (sum: number, type: string | null, amount: unknown) => money(type === 'fixed' ? sum - Number(amount || 0) : sum * (1 - Number(amount || 0) / 100));
 
+// Cartão impresso opcional da linha religiosa. O preço é do servidor: o navegador
+// envia apenas o texto. O conteúdo é privado e não deve aparecer em logs.
+const CARD_CENTS = 700;
+type Dedication = { recipient: string; message: string; signature: string };
+function readDedication(raw: any): Dedication | null {
+  if (raw === undefined || raw === null) return null;
+  if (typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Cartão com dedicatória inválido');
+  const text = (v: unknown) => {
+    if (v === undefined || v === null) return '';
+    if (typeof v !== 'string') throw new Error('Cartão com dedicatória inválido');
+    return v.replace(/\r\n?/g, '\n').trim().normalize('NFC');
+  };
+  const card = { recipient: text(raw.recipient), message: text(raw.message), signature: text(raw.signature) };
+  if (!card.message) throw new Error('Escreva a dedicatória para incluir o cartão');
+  if ([...card.message].length > 140) throw new Error('A dedicatória aceita até 140 caracteres');
+  if ([...card.recipient].length > 28) throw new Error('O nome de quem recebe aceita até 28 caracteres');
+  if ([...card.signature].length > 36) throw new Error('A assinatura aceita até 36 caracteres');
+  return card;
+}
+
 async function itemPrice(service: any, authHeader: string, anonKey: string, url: string, item: any, b2b: boolean): Promise<number> {
   const quantity = Number(item.quantity);
   if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > (b2b ? 1000000 : 1000)) throw new Error('Quantidade do produto inválida');
@@ -136,6 +156,7 @@ Deno.serve(async (request: Request) => {
     const affiliateVisitorToken = body.affiliate_visitor_token == null ? null : String(body.affiliate_visitor_token);
     if (!Number.isSafeInteger(orderId) || orderId <= 0 || !Number.isSafeInteger(credits) || credits < 0) return respond({ error: 'Pedido ou créditos inválidos' }, 400);
     if (affiliateVisitorToken && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(affiliateVisitorToken)) return respond({ error: 'Indicação inválida' }, 400);
+    const dedication = readDedication(body.dedication);
     if (credits > 0 && user.is_anonymous) return respond({ error: 'Entre em uma conta cadastrada para usar Créditos Freo' }, 401);
     const service = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
     const order = value(await service.from('orders').select('*').eq('id', orderId).single());
@@ -161,24 +182,40 @@ Deno.serve(async (request: Request) => {
       couponDiscount = Math.min(subtotal, couponDiscount);
       if (coupon.max_discount_value !== null) couponDiscount = Math.min(couponDiscount, Number(coupon.max_discount_value));
     }
-    const expectedCents = cents(Math.max(0, subtotal - couponDiscount) + shipping);
+    // Uma nova tentativa no mesmo pedido encontra o cartão já somado ao total.
+    const cardQuery = await service.from('order_dedication_cards').select('unit_price_cents,quantity').eq('order_id', orderId).maybeSingle();
+    if (cardQuery.error && dedication) throw new Error('Cartão com dedicatória indisponível no momento');
+    const card = cardQuery.error ? null : cardQuery.data;
+    if (card && !dedication) throw new Error('Este pedido já inclui o cartão. Volte à sacola para recalcular');
+    const cardCents = card ? Number(card.unit_price_cents) * Number(card.quantity) : 0;
+    let expectedCents = cents(Math.max(0, subtotal - couponDiscount) + shipping) + cardCents;
     const baseCents = cents(order.total) + Number(order.freo_credits_used) * 10;
     if (expectedCents !== baseCents) throw new Error('O valor do pedido diverge dos preços, cupom ou frete atuais');
-    if (credits > expectedCents / 10) throw new Error('Créditos acima do valor do pedido');
-    value(await service.rpc('prepare_community_order', { p_order_id: orderId, p_subtotal: subtotal, p_items: order.items }));
+    if (credits > (expectedCents + (dedication && !card ? CARD_CENTS : 0)) / 10) throw new Error('Créditos acima do valor do pedido');
+    if (!card) value(await service.rpc('prepare_community_order', { p_order_id: orderId, p_subtotal: subtotal, p_items: order.items }));
     if (!b2b && affiliateVisitorToken) value(await service.rpc('affiliate_prepare_order', {
       p_order_id: orderId, p_visitor_token: affiliateVisitorToken,
       p_items: order.items, p_subtotal: subtotal,
     }));
     if (b2b) value(await service.rpc('mark_b2b_order_validated', { p_order_id: orderId }));
-    if (credits === 0) return respond({ amount: Number(order.total), covered: false });
+    let total = Number(order.total);
+    if (dedication) {
+      total = Number(value(await service.rpc('attach_order_dedication', {
+        p_order_id: orderId, p_user_id: user.id, p_recipient: dedication.recipient,
+        p_message: dedication.message, p_signature: dedication.signature,
+      })));
+      if (!card) expectedCents += CARD_CENTS;
+      if (cents(total) + Number(order.freo_credits_used) * 10 !== expectedCents) throw new Error('O valor do cartão diverge do pedido');
+    }
+    const cardAmount = dedication ? (cardCents || CARD_CENTS) / 100 : 0;
+    if (credits === 0) return respond({ amount: total, covered: false, dedication_amount: cardAmount });
     const amount = value(await service.rpc('freo_apply_order_credits', { p_order_id: orderId, p_credits: credits, p_user_id: user.id }));
     if (Number(amount) === 0) {
       value(await service.rpc('freo_confirm_paid_order', { p_order_id: orderId, p_payment_id: `freo-only:${orderId}`, p_paid_amount: 0 }));
     }
-    return respond({ amount: Number(amount), covered: Number(amount) === 0 });
+    return respond({ amount: Number(amount), covered: Number(amount) === 0, dedication_amount: cardAmount });
   } catch (error) {
-    console.error('freo-checkout failed', error);
+    console.error('freo-checkout failed', error instanceof Error ? error.message : (error as { message?: string })?.message);
     return respond({ error: error instanceof Error ? error.message : 'Não foi possível validar o pedido' }, 400);
   }
 });

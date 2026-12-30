@@ -24,6 +24,7 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         input: {
           main: path.resolve(projectRoot, 'index.html'),
+          religioso: path.resolve(projectRoot, 'religioso.html'),
           b2b: path.resolve(projectRoot, 'b2b.html'),
           b2bProduto: path.resolve(projectRoot, 'b2b-produto.html'),
           b2bConta: path.resolve(projectRoot, 'b2b-conta.html'),

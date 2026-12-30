@@ -2833,6 +2833,10 @@ export default function App() {
       window.location.href = '/montar-kit.html';
       return;
     }
+    if (category === 'religioso') {
+      window.location.href = '/?categoria=religioso';
+      return;
+    }
     setSearchTerm('');
     setActiveFilter(category);
     setCurrentView('shop');

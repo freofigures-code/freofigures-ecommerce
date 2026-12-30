@@ -551,6 +551,23 @@
       document.getElementById('modal-frete').innerText = freteVal > 0 ? formatCurrency(freteVal) : 'Grátis';
       document.getElementById('modal-total').innerText = formatCurrency(order.total);
 
+      // Pedidos da linha religiosa podem ter um cartão com dedicatória, cobrado à parte.
+      document.querySelectorAll('[data-dedication]').forEach(function(node) { node.remove(); });
+      window._dedicationOrder = String(order.id);
+      window.supabaseClient.from('order_dedication_cards').select('unit_price_cents,quantity').eq('order_id', order.id).maybeSingle().then(function(result) {
+        if (!result.data || window._dedicationOrder !== String(order.id)) return;
+        document.querySelectorAll('[data-dedication]').forEach(function(node) { node.remove(); });
+        var value = result.data.unit_price_cents * result.data.quantity / 100;
+        var subtotal = document.getElementById('modal-subtotal');
+        subtotal.innerText = formatCurrency(Math.max(0, subtotalVal - value));
+        var line = subtotal.parentElement.cloneNode(true);
+        line.dataset.dedication = '';
+        line.querySelectorAll('[id]').forEach(function(node) { node.removeAttribute('id'); });
+        line.firstElementChild.innerHTML = '<a href="/religioso/pedido?id=' + encodeURIComponent(order.id) + '" style="text-decoration:underline">Cartão com dedicatória</a>';
+        line.lastElementChild.innerText = formatCurrency(value);
+        subtotal.parentElement.after(line);
+      });
+
       var pixAlert = document.getElementById('modal-pix-alert');
       if (isPendente && hasPixData) {
         pixAlert.classList.remove('hidden');

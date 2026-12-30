@@ -127,7 +127,8 @@ export function renderProduct(html, p) {
   const variants = (Array.isArray(p.variants) ? p.variants : []).filter(v => v.name && Array.isArray(v.options)).map(v => `<p>${esc(v.name)}: ${v.options.map(o => esc(typeof o === 'object' ? o.name : o)).join(', ')}</p>`).join('');
   const summary = fallbackShell(`<h1>${esc(p.title)}</h1>${meta.image ? `<img src="${esc(meta.image)}" alt="${esc(p.title)}" width="320" style="max-width:100%;height:auto">` : ''}<p>${esc(priceText)}</p><p style="white-space:pre-line">${esc(plainText(p.description))}</p>${variants}<p>${Number(p.stock) > 0 ? 'Em estoque' : 'Fora de estoque'}</p>`, 'seo-product-summary');
   return addHead(html, meta, [jsonLd('product-structured-data', schema), jsonLd('breadcrumb-structured-data', breadcrumbs(p.category, p))])
-    .replace('<main id="page-content"', `${summary}\n<main id="page-content"`);
+    .replace('<main id="page-content"', () => `${summary}\n<main id="page-content"`)
+    .replace('<div id="root"></div>', () => `<div id="root">${summary}</div>`);
 }
 export function sitemap(products) {
   const categories = Object.keys(CATEGORIES).filter(key => key === 'kit_fixo' ? products.some(p => p.is_kit && p.kit_type === 'fixed') : products.some(p => !p.is_kit && normalizeCategory(p.category) === key));
@@ -135,10 +136,14 @@ export function sitemap(products) {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${[...new Set(urls)].map(url => `<url><loc>${esc(url)}</loc></url>`).join('')}</urlset>`;
 }
 
+// A linha religiosa tem página própria, com as mesmas URLs públicas da loja.
+export const isReligiousProduct = p => p?.category === 'religioso' && !p.is_kit;
+const RELIGIOUS_PAGES = new Set(['festas', 'pecas', 'dedicatoria', 'entrar', 'conta', 'sacola', 'pagamento', 'pedido', 'impressao']);
+export const RELIGIOUS_PATH = /^\/religioso(?:\/([a-z]+))?\/?$/;
 export function createSeoMiddleware({ root, outputDir, loadCatalog, loadReviews = async () => [], read = readFile, development = false }) {
   const templates = new Map();
   async function template(file) {
-    const location = development ? path.join(root, file === 'index.html' ? file : `public/${file}`) : path.join(outputDir, file);
+    const location = development ? path.join(root, file.endsWith('.html') ? file : `public/${file}`) : path.join(outputDir, file);
     if (development || !templates.has(file)) templates.set(file, await read(location, 'utf8'));
     return templates.get(file);
   }
@@ -177,12 +182,22 @@ export function createSeoMiddleware({ root, outputDir, loadCatalog, loadReviews 
       try { const [products, reviews] = await Promise.all([loadCatalog(), loadReviews()]); return send(200, 'application/xml', reviewsFeed(products, reviews)); }
       catch { res.setHeader('Retry-After', '300'); return send(503, 'text/plain', 'Feed de avaliações temporariamente indisponível.'); }
     }
+    const religious = pathname.match(RELIGIOUS_PATH);
+    if (religious) {
+      const page = religious[1];
+      if (!page) {
+        url.searchParams.set('categoria', 'religioso');
+        res.setHeader('Location', '/' + url.search); return send(301, 'text/plain', 'Moved permanently');
+      }
+      if (!['festas', 'pecas'].includes(page)) res.setHeader('X-Robots-Tag', 'noindex');
+      try { return send(RELIGIOUS_PAGES.has(page) ? 200 : 404, 'text/html', await template('religioso.html')); } catch (error) { return next(error); }
+    }
     const isHome = pathname === '/' || pathname === '/index.html';
     const isProduct = pathname === '/produto';
     if (!isHome && !isProduct) return next();
     try {
-      const html = await template(isProduct ? 'produto' : 'index.html');
       const category = url.searchParams.get('categoria');
+      const html = await template(isProduct ? 'produto' : category === 'religioso' ? 'religioso.html' : 'index.html');
       const chooser = !category && url.searchParams.get('categorias') === '1';
       const invalidCategory = category !== null && !Object.hasOwn(CATEGORIES, category);
       const id = url.searchParams.get('id');
@@ -192,7 +207,9 @@ export function createSeoMiddleware({ root, outputDir, loadCatalog, loadReviews 
         if (isProduct) {
           const p = products.find(p => String(p.id) === id);
           if (!p) return send(404, 'text/html', html);
-          return send(200, 'text/html', renderProduct(html, p));
+          // classico=1 mantém a página anterior, que tem o formulário de avaliação.
+          const page = isReligiousProduct(p) && url.searchParams.get('classico') !== '1' ? await template('religioso.html') : html;
+          return send(200, 'text/html', renderProduct(page, p));
         }
         if (invalidCategory) res.setHeader('X-Robots-Tag', 'noindex');
         return send(200, 'text/html', renderHome(html, products, invalidCategory ? null : category, chooser));
@@ -205,6 +222,17 @@ export function createSeoMiddleware({ root, outputDir, loadCatalog, loadReviews 
   };
 }
 
+export function religiousDevMiddleware(loadCatalog) {
+  return async (req, _res, next) => {
+    const url = new URL(req.url || '/', SITE);
+    let religious = RELIGIOUS_PATH.test(url.pathname) || (url.pathname === '/' && url.searchParams.get('categoria') === 'religioso');
+    if (url.pathname === '/produto' && url.searchParams.get('classico') !== '1') {
+      try { religious = isReligiousProduct((await loadCatalog()).find(p => String(p.id) === url.searchParams.get('id'))); } catch { /* mantém a página padrão */ }
+    }
+    if (religious) req.url = '/religioso.html' + url.search;
+    next();
+  };
+}
 export function seoPlugin() {
   let config;
   async function setup(server, development) {
@@ -212,6 +240,11 @@ export function seoPlugin() {
     server.middlewares.use(createSeoMiddleware({ root: config.root, outputDir: path.resolve(config.root, config.build.outDir), development, loadCatalog: createCatalogLoader({ sourceHtml }), loadReviews: createReviewsLoader({ sourceHtml }) }));
   }
   return { name: 'freo-seo', configResolved(value) { config = value; },
+    // Em desenvolvimento só a escolha da página religiosa é reproduzida; o HTML segue pelo Vite.
+    async configureServer(server) {
+      const sourceHtml = await readFile(path.join(config.root, 'index.html'), 'utf8');
+      server.middlewares.use(religiousDevMiddleware(createCatalogLoader({ sourceHtml })));
+    },
     // Vite handles transformations/HMR in development. Production HTML is served by preview.
     async configurePreviewServer(server) { await setup(server, false); },
   };

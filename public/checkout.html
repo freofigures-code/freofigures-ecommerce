@@ -656,6 +656,10 @@
       });
     }
     window.addEventListener('ff_consent_update', trackBeginCheckout);
+    // A dedicatória da linha religiosa é cobrada no checkout próprio dela. Sem cartão, nada muda aqui.
+    try {
+      if (new URLSearchParams(location.search).get('custom') !== '1' && JSON.parse(localStorage.getItem('freo_religioso_cartao') || '{}').card) location.replace('/religioso/sacola');
+    } catch (e) { /* segue no checkout da loja */ }
     var customCheckoutMode = false;
     var customGenerationId = null;
     var currentUser = null;

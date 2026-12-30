@@ -511,6 +511,16 @@
         const affiliateByOrder = {};
         (commissionResult.data || []).forEach(c => { affiliateByOrder[c.order_id] = c; });
 
+        // Cartões da linha religiosa. Se a consulta falhar, a lista de pedidos abre do mesmo jeito.
+        const cardResult = await window.supabaseClient
+          .from('order_dedication_cards')
+          .select('order_id,printed_at,packed_at')
+          .order('created_at', { ascending: false })
+          .limit(1000);
+        if (cardResult.error) console.warn('Erro ao buscar cartões:', cardResult.error.message);
+        const cardByOrder = {};
+        (cardResult.data || []).forEach(c => { cardByOrder[c.order_id] = c; });
+
         const uniqueUserIds = [
           ...new Set([
             ...(orders || []).map(o => o.user_id),
@@ -538,6 +548,7 @@
         allOrders = (orders || []).map(o => ({
           ...o,
           profiles: profilesMap[o.user_id] || null,
+          dedicationCard: cardByOrder[o.id] || null,
           affiliate: affiliateByOrder[o.id] ? {
             ...affiliateByOrder[o.id],
             profile: profilesMap[affiliateByOrder[o.id].affiliate_id] || null
@@ -573,6 +584,19 @@
         .reduce((acc, o) => acc + (parseFloat(o.total) || 0), 0);
 
       document.getElementById('stat-revenue').innerText = formatCurrency(revenue);
+    }
+
+    function canPrintDedication(order) {
+      return order.freo_verified_paid_amount != null && !/pendente|cancel|recus|reembols/i.test(order.status || '');
+    }
+
+    // Selo na lista: mostra o que falta fazer com o cartão e abre a impressão.
+    function dedicationBadge(order) {
+      const card = order.dedicationCard;
+      if (!card) return '';
+      if (!canPrintDedication(order)) return '<span class="block text-[10px] text-freo-light/50 mt-1">Com cartão</span>';
+      const label = card.packed_at ? 'Cartão na embalagem ✓' : card.printed_at ? 'Cartão impresso, falta embalar' : 'Imprimir cartão';
+      return `<a class="inline-block mt-1 px-2 py-1 rounded text-[10px] font-bold ${card.printed_at ? 'border border-white/20 text-freo-light/70' : 'bg-freo-orange text-black'}" target="_blank" rel="noopener" onclick="event.stopPropagation()" href="/religioso/impressao?pedido=${encodeURIComponent(order.id)}">${label}</a>`;
     }
 
     function renderOrders() {
@@ -631,6 +655,7 @@
             <td class="p-4 font-mono text-sm text-white group-hover:text-freo-orange transition-colors">
               #${escapeHTML(formatOrderId(order.id))}
               ${order.affiliate ? '<span class="block text-[10px] text-freo-orange mt-1">Indicado por afiliado</span>' : ''}
+              ${dedicationBadge(order)}
             </td>
             <td class="p-4 font-mono text-xs text-freo-light/70">
               ${escapeHTML(formatDate(order.created_at))}
@@ -710,6 +735,7 @@
       renderShippingAddress();
       renderOrderItems();
       renderFinancialSummary();
+      void renderDedicationCard();
       renderEtiquetaInfo();
 
       modal.classList.remove('hidden');
@@ -1000,6 +1026,41 @@
           <p class="text-freo-light/40 italic text-sm">Nenhum item detalhado.</p>
         `;
       }
+    }
+
+    // Cartão com dedicatória da linha religiosa. Só aparece em pedidos que têm um.
+    async function renderDedicationCard() {
+      const order = currentOrder;
+      document.querySelectorAll('[data-dedication]').forEach(node => node.remove());
+      const { data: card } = await window.supabaseClient.from('order_dedication_cards').select('*').eq('order_id', order.id).maybeSingle();
+      if (!card || currentOrder !== order) return;
+      document.querySelectorAll('[data-dedication]').forEach(node => node.remove());
+
+      const value = card.unit_price_cents * card.quantity / 100;
+      const subtotal = document.getElementById('modal-subtotal');
+      subtotal.innerText = formatCurrency(Math.max(0, (parseFloat(order.total) || 0) - (parseFloat(order.frete_valor) || 0) - value));
+      const line = subtotal.parentElement.cloneNode(true);
+      line.dataset.dedication = '';
+      line.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
+      line.firstElementChild.innerText = 'Cartão com dedicatória';
+      line.lastElementChild.innerText = formatCurrency(value);
+      subtotal.parentElement.after(line);
+
+      const paid = canPrintDedication(order);
+      const when = date => new Date(date).toLocaleString('pt-BR');
+      const box = document.createElement('div');
+      box.dataset.dedication = '';
+      box.className = 'mt-3 p-4 bg-freo-black border border-freo-orange/40 rounded-lg text-sm text-white';
+      box.innerHTML = `
+        <p class="font-mono text-[10px] uppercase tracking-widest text-freo-orange mb-2">Cartão com dedicatória · 1 unidade</p>
+        <p><span class="text-freo-light/50">Para:</span> ${escapeHTML(card.recipient || 'não informado')}</p>
+        <p class="my-2" style="white-space:pre-wrap;overflow-wrap:anywhere">${escapeHTML(card.message)}</p>
+        <p><span class="text-freo-light/50">Assinatura:</span> ${escapeHTML(card.signature || 'sem assinatura')}</p>
+        <p class="text-xs text-freo-light/50 mt-3">${card.printed_at ? `Impresso em ${when(card.printed_at)} (${card.print_count}x)` : 'Ainda não impresso'} · ${card.packed_at ? `Conferido na embalagem em ${when(card.packed_at)}` : 'Falta conferir na embalagem'}</p>
+        ${paid
+          ? `<a class="inline-block mt-3 px-4 py-2 rounded bg-freo-orange text-black font-bold text-xs" target="_blank" rel="noopener" href="/religioso/impressao?pedido=${encodeURIComponent(order.id)}">Imprimir e conferir cartão</a>`
+          : '<p class="text-xs text-freo-orange mt-3">A impressão é liberada depois do pagamento confirmado.</p>'}`;
+      document.getElementById('modal-order-items').after(box);
     }
 
     function renderFinancialSummary() {

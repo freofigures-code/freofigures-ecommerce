@@ -9,6 +9,7 @@ const product = { id: 8, title: 'Peça & decoração', description: 'Peça de te
 const home = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const b2b = await readFile(new URL('../b2b.html', import.meta.url), 'utf8');
 const detail = await readFile(new URL('../public/produto', import.meta.url), 'utf8');
+const religious = await readFile(new URL('../religioso.html', import.meta.url), 'utf8');
 const json = (body, id) => JSON.parse(body.match(new RegExp(`<script id="${id}" type="application/ld\\+json">([\\s\\S]*?)</script>`))[1]);
 
 test('product HTML contains crawlable content, canonical and matching price before JavaScript', () => {
@@ -97,7 +98,7 @@ test('failed catalog responses are not cached as an empty or stale catalog', asy
 });
 
 async function withServer(run, loader=async()=>[product]) {
-  const middleware=createSeoMiddleware({root:'.',outputDir:'.',loadCatalog:loader,read:async file=>file.endsWith('produto')?detail:home});
+  const middleware=createSeoMiddleware({root:'.',outputDir:'.',loadCatalog:loader,read:async file=>file.endsWith('produto')?detail:file.endsWith('religioso.html')?religious:home});
   const server=createServer((req,res)=>{middleware(req,res,()=>{res.statusCode=200;res.end('unchanged downstream');}).catch(error=>{res.statusCode=500;res.end(error.message);});});
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   try { await run(`http://127.0.0.1:${server.address().port}`); }
@@ -159,3 +160,19 @@ test('reviews feed route serves XML and is not indexed', async () => {
     assert.match(await response.text(), /<content>Ótima<\/content>/);
   } finally { await new Promise(resolve => server.close(resolve)); }
 });
+test('religious line has its own page, public canonicals and private routes out of search',async()=>withServer(async base=>{
+  const own=body=>body.includes('/src/religioso/main.tsx');
+  const landing=await (await fetch(base+'/?categoria=religioso')).text();
+  assert.ok(own(landing)); assert.match(landing,/canonical" href="https:\/\/www.freofigures.com.br\/\?categoria=religioso"/);
+  const page=await (await fetch(base+'/produto?id=8')).text();
+  assert.ok(own(page)); assert.ok(page.includes('id="seo-product-summary"')); assert.equal(json(page,'product-structured-data').offers.price,'30.00');
+  assert.ok(!own(await (await fetch(base+'/produto?id=8&classico=1')).text()));
+  assert.ok(!own(await (await fetch(base+'/')).text()));
+  for(const route of ['/religioso/festas','/religioso/pecas?festa=natal']) { const r=await fetch(base+route); assert.equal(r.status,200); assert.equal(r.headers.get('x-robots-tag'),null); }
+  for(const route of ['conta','sacola','pagamento','pedido?id=1','impressao?pedido=1','entrar','dedicatoria']) assert.equal((await fetch(base+'/religioso/'+route)).headers.get('x-robots-tag'),'noindex',route);
+  const root=await fetch(base+'/religioso',{redirect:'manual'}); assert.equal(root.status,301); assert.equal(root.headers.get('location'),'/?categoria=religioso');
+  assert.equal((await fetch(base+'/religioso/inexistente')).status,404);
+}));
+test('other categories and religious kits keep the store product page',async()=>withServer(async base=>{
+  for(const id of [9,10]) assert.ok(!(await (await fetch(base+'/produto?id='+id)).text()).includes('/src/religioso/main.tsx'));
+},async()=>[{...product,id:9,category:'games'},{...product,id:10,is_kit:true,kit_type:'fixed'}]));
